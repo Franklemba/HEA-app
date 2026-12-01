@@ -181,10 +181,14 @@ def reset_lab(remove_users=0):
 		files = lab_files()
 		items = lab_correspondence()
 		folder_titles = [f.replace("/", "-") for f in files] or [""]
-		# Lab scans (files, never folders: the shared Registry Files folder may have been made by a lab user) and the
-		# lab files' own folders.
-		drive = frappe.get_all("Drive File", {"owner": ["in", lab_users()], "is_group": 0}, ["name", "path"]) + frappe.get_all(
-			"Drive File", {"is_group": 1, "title": ["in", folder_titles]}, ["name", "path"])
+		# The lab files' own Drive folders and everything in them (whoever filed the scans), plus any scan a lab
+		# letter points to. Never the shared Registry Files folder, which a lab user may have created.
+		folders = frappe.get_all("Drive File", {"is_group": 1, "title": ["in", folder_titles]}, ["name", "path"])
+		inside = [d for f in folders if f.path for d in frappe.get_all("Drive File",
+			{"path": ["like", f.path.rstrip("/") + "/%"]}, ["name", "path"])]
+		linked = frappe.get_all("Drive File", {"name": ["in", [n for n in (frappe.db.get_value("Correspondence", i, "drive_file")
+			for i in items) if n] or [""]]}, ["name", "path"])
+		drive = inside + linked + folders
 		for name in items:
 			frappe.db.set_value("Correspondence", name, "docstatus", 2, update_modified=False)
 		requests = frappe.get_all("File Request", {"registry_file": ["in", files or [""]]}, pluck="name")
@@ -197,6 +201,10 @@ def reset_lab(remove_users=0):
 		for log_dt, field in (("Confidential View Log", "viewed_name"), ("Registry Deletion Log", "deleted_name")):
 			for name in frappe.get_all(log_dt, {field: ["in", (items + files) or [""]]}, pluck="name"):
 				frappe.delete_doc(log_dt, name, force=True, ignore_permissions=True)
+		# Lab letters deleted during testing are gone already; their log entries name a lab file in their data.
+		for f in files:
+			for name in frappe.get_all("Registry Deletion Log", {"data": ["like", f'%"registry_file": "{f}"%']}, pluck="name"):
+				frappe.delete_doc("Registry Deletion Log", name, force=True, ignore_permissions=True)
 		for f in files:
 			frappe.delete_doc("Registry File", f, force=True, ignore_permissions=True)
 		for subject in reversed(lab_subjects()):
@@ -235,7 +243,9 @@ def reset_lab(remove_users=0):
 def _remove(path):
 	if path.is_file():
 		path.unlink(missing_ok=True)
-	elif path.is_dir() and not any(path.iterdir()):
+	elif path.is_dir():
+		for child in path.iterdir():  # a lab file's folder holds only lab scans
+			_remove(child)
 		path.rmdir()
 
 
