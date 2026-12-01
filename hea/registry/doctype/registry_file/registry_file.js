@@ -62,9 +62,11 @@ function paper_file_buttons(frm, is_registry, is_holder) {
 				{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason") },
 			]), PAPER);
 	}
+	// The holder's own actions stand on their own, not inside the Paper File menu, so they are easy to find.
+	const holder_group = is_holder && !is_registry ? undefined : PAPER;
 	if (is_holder && out && !frm.doc.put_away_requested) {
 		frm.add_custom_button(__("Mark Put Away (PA)"), () =>
-			act(frm, "mark_put_away", __("Mark Put Away"), [{ fieldname: "note", fieldtype: "Small Text", label: __("Note") }]), PAPER);
+			act(frm, "mark_put_away", __("Mark Put Away"), [{ fieldname: "note", fieldtype: "Small Text", label: __("Note") }]), holder_group);
 	}
 	if (is_registry || is_holder) {
 		frm.add_custom_button(__("Bring Up (BU)"), () =>
@@ -72,10 +74,11 @@ function paper_file_buttons(frm, is_registry, is_holder) {
 				{ fieldname: "bring_up_date", fieldtype: "Date", label: __("Bring Up Date"), default: frm.doc.bring_up_date,
 					description: __("Leave empty to clear the Bring Up.") },
 				{ fieldname: "note", fieldtype: "Small Text", label: __("What to do with the file") },
-			]), PAPER);
+			]), holder_group);
 	}
 	if (!is_holder) {
-		frm.add_custom_button(__("Request File"), () => frappe.new_doc("File Request", { registry_file: frm.doc.name }), PAPER);
+		frm.add_custom_button(__("Request File"), () => frappe.new_doc("File Request", { registry_file: frm.doc.name }),
+			is_registry ? PAPER : undefined);
 	}
 }
 
@@ -85,7 +88,11 @@ function act(frm, method, title, fields) {
 
 function show_whereabouts(frm) {
 	if (frm.doc.status === "Closed") return;
-	if (frm.doc.is_overdue) {
+	const mine = frm.doc.holder === frappe.session.user;
+	if (mine && !frm.doc.put_away_requested) {
+		frm.set_intro(__("This paper file is with you until {0}. When you have finished, click Mark Put Away (PA). To be reminded about it on a date, click Bring Up (BU).",
+			[frappe.datetime.str_to_user(frm.doc.due_back)]), frm.doc.is_overdue ? "red" : "blue");
+	} else if (frm.doc.is_overdue) {
 		frm.set_intro(__("Overdue: due back in Registry on {0}.", [frappe.datetime.str_to_user(frm.doc.due_back)]), "red");
 	} else if (frm.doc.put_away_requested) {
 		frm.set_intro(__("Marked Put Away; waiting for Registry to collect it."), "blue");

@@ -16,6 +16,11 @@ def told(user, since):
     return [s for u, s in sent[since:] if user in u]
 
 from frappe.model.workflow import apply_workflow
+
+def browser_doc(name):
+    """The record as the form sends it back to the server: JSON, with dates as text."""
+    import json as _json
+    return frappe.get_doc(_json.loads(frappe.as_json(frappe.get_doc("Correspondence", name).as_dict())))
 QA, LEGAL, FILE = "Quality Assurance - HEA", "Legal - HEA", "HEA/101/1/2"
 
 def run():
@@ -37,7 +42,7 @@ def run():
 
     def act(u, doc, action, **prep):
         frappe.set_user(u)
-        d = frappe.get_doc("Correspondence", doc.name if hasattr(doc, "name") else doc)
+        d = browser_doc(doc.name if hasattr(doc, "name") else doc)
         if prep: d.prepare_action(action, prep)
         apply_workflow(d, action)
         return frappe.get_doc("Correspondence", d.name)
@@ -110,7 +115,7 @@ def run():
     # 5. Overdue item escalates to the head, then Management, and shows in the overdue report
     e = act(reg, new(subject="Complaint about programme accreditation"), "Assign to Department")
     e = act(head, e, "Assign to Officer", assigned_officer=off)
-    frappe.set_user(head); frappe.get_doc("Correspondence", e.name).change_due_date(add_days(nowdate(), -5), "test")
+    frappe.set_user(head); browser_doc(e.name).change_due_date(add_days(nowdate(), -5), "test")
     frappe.set_user("Administrator")
     from hea.registry.escalation import escalate_overdue
     first = escalate_overdue()

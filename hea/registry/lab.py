@@ -47,13 +47,20 @@ def require_admin():
 		frappe.throw(_("Only a System Manager can run the Registry Lab."), frappe.PermissionError)
 
 
+def lab_subjects():
+	"""Lab subjects carry a hidden flag, so renaming one in the tree does not hide it from the lab."""
+	return frappe.get_all("File Subject", {"is_lab": 1}, pluck="name", order_by="creation")
+
+
 def lab_subject():
-	return frappe.db.get_value("File Subject", {"subject_name": LAB_SUBJECT}, "name")
+	subjects = lab_subjects()
+	return subjects[-1] if subjects else None
 
 
 def lab_files():
-	subject = lab_subject()
-	return frappe.get_all("Registry File", {"file_subject": subject}, pluck="name", order_by="file_sequence") if subject else []
+	subjects = lab_subjects()
+	return frappe.get_all("Registry File", {"file_subject": ["in", subjects]}, pluck="name",
+		order_by="file_subject, file_sequence") if subjects else []
 
 
 def lab_correspondence():
@@ -91,7 +98,7 @@ def setup_lab():
 		team.save(ignore_permissions=True)
 
 	if not lab_subject():
-		frappe.get_doc({"doctype": "File Subject", "subject_name": LAB_SUBJECT, "subject_type": "Domestic",
+		frappe.get_doc({"doctype": "File Subject", "subject_name": LAB_SUBJECT, "subject_type": "Domestic", "is_lab": 1,
 			"description": "Test Lab only. Removed by Reset Lab."}).insert(ignore_permissions=True)
 	existing = set(frappe.get_all("Registry File", {"file_subject": lab_subject()}, pluck="file_title"))
 	for title, department in FILES:
@@ -192,8 +199,8 @@ def reset_lab(remove_users=0):
 				frappe.delete_doc(log_dt, name, force=True, ignore_permissions=True)
 		for f in files:
 			frappe.delete_doc("Registry File", f, force=True, ignore_permissions=True)
-		if lab_subject():
-			frappe.delete_doc("File Subject", lab_subject(), force=True, ignore_permissions=True)
+		for subject in reversed(lab_subjects()):
+			frappe.delete_doc("File Subject", subject, force=True, ignore_permissions=True)
 
 		site_files = Path(frappe.get_site_path("private/files")).resolve()
 		for d in drive:

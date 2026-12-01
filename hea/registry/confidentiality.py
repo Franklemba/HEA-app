@@ -159,3 +159,25 @@ def log_view(doc):
 		"viewed_by": frappe.session.user,
 		"viewed_on": now_datetime(),
 	}).insert(ignore_permissions=True)
+
+
+@frappe.whitelist()
+def would_lock_out(doctype, level, name=None, department=None):
+	"""True when giving a record this level would hide it from the person setting it (they hold no role for the
+	level and are not involved), so the form can say so before saving."""
+	user = frappe.session.user
+	if user in BYPASS_USERS or not is_restricted(level) or level not in hidden_levels(user):
+		return False
+	if doctype == "Registry File":
+		doc = frappe._dict(frappe.db.get_value("Registry File", name, ["holder", "owner", "department"], as_dict=True) or {}) if name else frappe._dict()
+		doc.department = department or doc.department
+		doc.owner = doc.owner or user
+		doc.confidentiality_level = level
+		return not can_see_file(doc, user)
+	if doctype == "Correspondence":
+		doc = frappe._dict(frappe.db.get_value("Correspondence", name,
+			["owner", "department_head", "assigned_officer", "current_holder"], as_dict=True) or {}) if name else frappe._dict()
+		doc.owner = doc.owner or user
+		doc.confidentiality_level = level
+		return not can_see_correspondence(doc, user)
+	return False

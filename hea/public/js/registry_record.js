@@ -34,3 +34,27 @@ function delete_with_reason(frm) {
 		__("Delete")
 	);
 }
+
+// Warn before saving a confidentiality level that would hide the record from the person setting it.
+["Registry File", "Correspondence"].forEach((doctype) => {
+	frappe.ui.form.on(doctype, {
+		refresh(frm) {
+			frm._saved_level = frm.doc.confidentiality_level;
+		},
+		confidentiality_level(frm) {
+			const level = frm.doc.confidentiality_level;
+			if (!level) return;
+			frappe.xcall("hea.registry.confidentiality.would_lock_out", {
+				doctype, level, name: frm.is_new() ? null : frm.doc.name, department: frm.doc.department,
+			}).then((locked) => {
+				if (!locked) return;
+				frappe.msgprint({
+					title: __("You would lose access"),
+					indicator: "orange",
+					message: __("Your role cannot see {0} records, so after saving you could no longer open this one. Ask the Documentation and Registry Officer to classify it.", [level.bold()]),
+				});
+				frm.set_value("confidentiality_level", frm._saved_level || null);
+			});
+		},
+	});
+});

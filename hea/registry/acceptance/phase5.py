@@ -12,6 +12,11 @@ frappe.db.commit = lambda *a, **k: None
 import frappe.email.doctype.notification.notification as notif_mod
 notif_mod.enqueue_create_notification = lambda *a, **k: None
 from frappe.model.workflow import apply_workflow
+
+def browser_doc(name):
+    """The record as the form sends it back to the server: JSON, with dates as text."""
+    import json as _json
+    return frappe.get_doc(_json.loads(frappe.as_json(frappe.get_doc("Correspondence", name).as_dict())))
 QA, FILE, TEAM = "Quality Assurance - HEA", "HEA/101/1/2", "lsblg32uos"
 cleanup = []
 
@@ -50,7 +55,7 @@ def run():
                  (gen, "Record Action", {"action_taken": "Replied"}), (head, "Start Review", {}), (head, "Approve", {}),
                  (reg, "File", {}), (reg, "Close", {})]
         for u, action, prep in steps:
-            as_(u); d = frappe.get_doc("Correspondence", doc.name)
+            as_(u); d = browser_doc(doc.name)
             if prep: d.prepare_action(action, prep)
             apply_workflow(d, action)
         return frappe.get_doc("Correspondence", doc.name)

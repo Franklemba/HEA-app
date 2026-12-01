@@ -94,8 +94,25 @@ def before_migrate():
 	ensure_charts()  # before the workspace that shows them is synced
 
 
+def ensure_department_read():
+	"""Registry users see department names: the registers, reports and forms link to Department, which HRMS opens
+	only to HR roles. Added the way the Role Permissions screen adds a rule (a Custom DocPerm with Read)."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	if not frappe.db.exists("DocType", "Department"):
+		return
+	for role in REGISTRY_ROLES:
+		existing = frappe.db.get_value("Custom DocPerm", {"parent": "Department", "role": role, "permlevel": 0, "if_owner": 0},
+			["name", "read"], as_dict=True)
+		if not existing:
+			add_permission("Department", role, 0)
+		elif not existing.read:
+			update_permission_property("Department", role, 0, "read", 1)
+
+
 def after_migrate():
 	ensure_roles()
+	ensure_department_read()
 	ensure_settings()
 	ensure_subject_groups()
 	ensure_starting_lists()

@@ -92,7 +92,7 @@ class Correspondence(Document):
 		if self.is_new() or self.is_registry_user() or frappe.flags.in_escalation:
 			return
 		before = self.get_doc_before_save()
-		changed = {df.fieldname for df in self.meta.fields if before and before.get(df.fieldname) != self.get(df.fieldname)}
+		changed = {df.fieldname for df in self.meta.fields if before and not same_value(df, before.get(df.fieldname), self.get(df.fieldname))}
 		user = frappe.session.user
 		allowed = set(SYSTEM_FIELDS)
 		if user == (before.department_head if before else None):
@@ -149,6 +149,7 @@ class Correspondence(Document):
 	def prepare_action(self, action, values=None):
 		"""Save what a workflow action needs (officer, action taken, send-back reason) before the action runs."""
 		values = frappe._dict(frappe.parse_json(values) or {})
+		self.load_from_db()  # act on the saved item, never on unsaved edits sent back by the form
 		if action == "Assign to Officer":
 			self.assigned_officer = values.assigned_officer
 			if values.due_date:
@@ -169,6 +170,7 @@ class Correspondence(Document):
 
 	@frappe.whitelist()
 	def change_due_date(self, due_date, reason=None):
+		self.load_from_db()
 		self.due_date = getdate(due_date)
 		self.escalation_level = None
 		self.escalated_on = None
@@ -231,6 +233,7 @@ class Correspondence(Document):
 
 	@frappe.whitelist()
 	def record_dispatch(self, dispatch_mode=None, received_by=None, copies_sent_to=None):
+		self.load_from_db()
 		if self.direction != "Outgoing":
 			frappe.throw(_("Only outgoing items are dispatched."))
 		self.dispatched_on = frappe.utils.nowdate()
@@ -255,6 +258,20 @@ def next_insert_letter(used):
 		n, rem = divmod(n - 1, 26)
 		letters = chr(65 + rem) + letters
 	return letters
+
+
+def same_value(df, old, new):
+	"""Compare a field as stored with a field as the form sends it (dates come back from the browser as text)."""
+	from frappe.utils.data import cast
+
+	if old in (None, "") and new in (None, ""):
+		return True
+	if df.fieldtype in ("Table", "Table MultiSelect"):
+		return True  # Correspondence has no tables; nothing for heads or officers to change there
+	try:
+		return cast(df.fieldtype, old) == cast(df.fieldtype, new)
+	except Exception:
+		return str(old) == str(new)
 
 
 def department_head(department):
