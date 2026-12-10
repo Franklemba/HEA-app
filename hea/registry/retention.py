@@ -77,7 +77,8 @@ def review_due_files():
 	for name in frappe.get_all("Registry File", {"retention_category": ["in", pension or [""]],
 			"disposal_status": ["not in", FINAL]}, pluck="name"):
 		refresh(name)
-	newly = frappe.get_all("Registry File", {"disposal_due": ["<=", nowdate()], "disposal_status": ["in", ["", None]]},
+	newly = frappe.get_all("Registry File", [["disposal_due", "is", "set"], ["disposal_due", "<=", nowdate()],
+		["disposal_status", "in", ["", None]]],
 		["name", "file_title", "disposal_due", "final_action"])
 	newly = [f for f in newly if f.disposal_due]
 	for f in newly:
@@ -104,9 +105,9 @@ def due_files(action=None, as_at=None):
 	"""Files due for disposal (not yet in a proposal), for a Disposal Record: optionally only those whose category
 	ends in this action."""
 	frappe.has_permission("Disposal Record", "create", throw=True)
-	filters = {"disposal_due": ["<=", getdate(as_at or nowdate())], "disposal_status": ["in", ["Due for Review", "", None]],
-		"status": "Closed"}
+	filters = [["disposal_due", "is", "set"], ["disposal_due", "<=", getdate(as_at or nowdate())],
+		["disposal_status", "in", ["Due for Review", "", None]], ["status", "=", "Closed"]]
 	if action:
-		filters["final_action"] = action
+		filters.append(["final_action", "=", action])
 	return frappe.get_all("Registry File", filters, ["name", "file_title", "retention_category", "disposal_due"],
 		order_by="disposal_due asc", limit_page_length=500)

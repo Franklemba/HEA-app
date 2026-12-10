@@ -10,7 +10,8 @@ from hea.registry.mail_register import col
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
 	as_at = getdate(filters.as_at or nowdate())
-	conditions = [["disposal_due", "<=", as_at], ["disposal_status", "not in", ["Disposed", "Transferred", "Retained Permanently"]],
+	# "is set" first: Frappe compares an empty date as the earliest possible date, which would list every file.
+	conditions = [["disposal_due", "is", "set"], ["disposal_due", "<=", as_at], ["disposal_status", "not in", ["Disposed", "Transferred", "Retained Permanently"]],
 		["final_action", "!=", "Keep Permanently"]]
 	for f in ("retention_category", "final_action", "department"):
 		if filters.get(f):

@@ -74,8 +74,8 @@ def run():
     listed = [r.name for r in due_report({})[1]]
     o = frappe.db.get_value("Registry File", old, ["disposal_due", "disposal_status"], as_dict=True)
     y = frappe.db.get_value("Registry File", young, ["disposal_due", "disposal_status"], as_dict=True)
-    check(1, "File closed 11 years ago under a 10-year category is due; one with 3 years left is not",
-          old in newly and old in listed and young not in listed and o.disposal_status == "Due for Review" and not y.disposal_status
+    check(1, "File closed 11 years ago under a 10-year category is due; one with 3 years left is not; files without a category never listed",
+          old in newly and old in listed and young not in listed and set(listed) <= {old} and o.disposal_status == "Due for Review" and not y.disposal_status
           and getdate(y.disposal_due) == add_years(getdate(nowdate()), 3), f"[{old} due {o.disposal_due}; {young} due {y.disposal_due}]")
 
     # 2. Pension records count from the officer leaving service
