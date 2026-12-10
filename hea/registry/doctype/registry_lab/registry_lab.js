@@ -3,14 +3,18 @@ const LAB = "hea.registry.lab";
 
 frappe.ui.form.on("Registry Lab", {
 	refresh(frm) {
-		frm.disable_save();
-		frm.get_field("intro").$wrapper.html(`
+				frm.get_field("intro").$wrapper.html(`
 			<div class="text-muted" style="max-width:780px">
 				<p>${__("The lab adds eight sample users (one per registry role, ending in @hea-lab.test) and a lab subject with four lab files. Real files and correspondence are never touched.")}</p>
 				<p>${__("To act as a lab user: log in as Administrator, open the user (Settings → User), and choose <b>Impersonate</b>. Log out to come back as Administrator.")}</p>
 			</div>`);
 		load_status(frm);
 		frm.add_custom_button(__("Set Up Lab"), () => run(frm, "setup_lab", {}, __("Lab is ready")));
+		frm.add_custom_button(__("Apply Cast"), () => {
+			if (frm.is_dirty()) return frappe.msgprint(__("Save the cast first."));
+			frappe.confirm(__("Give each person in the cast their registry role, and make the two heads and the Director General the department heads and escalation contact in Registry Settings?"),
+				() => run(frm, "apply_cast", {}, __("Cast applied")));
+		});
 		frm.add_custom_button(__("Load Demo Data"), () =>
 			frappe.confirm(__("Clear the lab and fill it with two weeks of sample registry work (letters at every stage, paper files out and overdue, a confidential case)? Takes about a minute."),
 				() => run(frm, "load_demo", {}, __("Demo data loaded"), "hea.registry.lab_demo")));

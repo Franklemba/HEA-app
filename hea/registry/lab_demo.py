@@ -11,8 +11,13 @@ from frappe.utils import add_days, add_to_date, format_date, getdate, now_dateti
 
 from hea.registry import lab
 
-E = lab.email
 QA, LEGAL = lab.QA, lab.LEGAL
+CAST = {}
+
+
+def E(login):
+	"""The user playing a lab part: a real user from the Registry Lab's cast, else the lab user."""
+	return CAST.get(login) or lab.email(login)
 
 
 def as_(login):
@@ -81,6 +86,8 @@ def load_demo():
 	me = frappe.session.user
 	lab.reset_lab(0)
 	lab.setup_lab()
+	CAST.clear()
+	CAST.update(lab.cast())
 	files = lab.lab_files()
 	accreditation, complaints, disciplinary, board, audits = files[:5]
 	today = getdate(nowdate())

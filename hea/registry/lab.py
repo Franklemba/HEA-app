@@ -26,6 +26,17 @@ USERS = (  # login, first name, last name, role
 	("lab.sysadmin", "Lab", "System Administrator", "System Manager"),
 )
 HEADS = {QA: "lab.qa.head", LEGAL: "lab.legal.head"}
+
+# Parts in the demo: label in the Registry Lab's cast table -> the lab user who plays it by default, and its role.
+PARTS = {
+	"Registry clerk": ("lab.registry", "Registry Staff"),
+	"Documentation and Registry Officer": ("lab.officer", "Documentation and Registry Officer"),
+	"Director, Quality Assurance": ("lab.qa.head", "Departmental Head"),
+	"Head of Legal": ("lab.legal.head", "Departmental Head"),
+	"Action officer (QA)": ("lab.qa.officer", "General Staff"),
+	"Colleague in QA": ("lab.qa.officer2", "General Staff"),
+	"Director General": ("lab.dg", "Management and Authorised Auditors"),
+}
 FILES = (  # title, department (the lab subject marks them as demonstration files)
 	("ACCREDITATION OF LEARNING PROGRAMMES – KAFUE VALLEY UNIVERSITY", QA),
 	("COMPLAINTS AGAINST HIGHER EDUCATION INSTITUTIONS", QA),
@@ -41,6 +52,35 @@ def email(login):
 
 def lab_users():
 	return [email(u[0]) for u in USERS]
+
+
+def cast():
+	"""Who plays each lab part: {lab login: user}. Real users from the Registry Lab's cast table, else the lab user."""
+	chosen = {r.part: r.user for r in frappe.get_single("Registry Lab").get("cast") or [] if r.user}
+	return {login: chosen.get(label) or email(login) for label, (login, _role) in PARTS.items()}
+
+
+@frappe.whitelist()
+def apply_cast():
+	"""Give each cast member their registry role, and make the cast's heads and Director General the department heads
+	and escalation contact in Registry Settings, the way the desk would. Roles are only added, never removed."""
+	require_admin()
+	people = cast()
+	for label, (login, role) in PARTS.items():
+		user = frappe.get_doc("User", people[login])
+		if role not in [r.role for r in user.roles]:
+			user.add_roles(role)
+	settings = frappe.get_single("Registry Settings")
+	heads = {QA: people["lab.qa.head"], LEGAL: people["lab.legal.head"]}
+	settings.department_heads = [r for r in settings.department_heads if r.department not in heads]
+	for department, head in heads.items():
+		settings.append("department_heads", {"department": department, "head": head})
+	settings.escalation_contacts = [r for r in settings.escalation_contacts if r.user not in lab_users()]
+	if people["lab.dg"] not in [r.user for r in settings.escalation_contacts]:
+		settings.append("escalation_contacts", {"user": people["lab.dg"]})
+	settings.save(ignore_permissions=True)
+	frappe.db.commit()
+	return {label: people[login] for label, (login, _r) in PARTS.items()}
 
 
 def require_admin():
@@ -221,6 +261,8 @@ def reset_lab(remove_users=0):
 		for name in frappe.get_all("File", {"owner": ["in", lab_users()], "is_folder": 0}, pluck="name"):
 			frappe.delete_doc("File", name, force=True, ignore_permissions=True)
 		frappe.db.delete("Notification Log", {"for_user": ["in", lab_users()]})
+		# Notifications the cast's real users got about lab records.
+		frappe.db.delete("Notification Log", {"document_name": ["in", (items + files) or [""]]})
 		rewind_series()
 
 		if int(remove_users):
