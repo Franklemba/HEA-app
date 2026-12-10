@@ -27,8 +27,8 @@ def protecting_record(entity):
 
 
 def refuse_if_protected(entity, action):
-	if frappe.flags.registry_lab_reset:
-		return
+	if frappe.flags.registry_lab_reset or frappe.flags.registry_disposal:
+		return  # the Test Lab's reset, or an approved disposal carried out
 	record = protecting_record(entity)
 	if record:
 		frappe.throw(

@@ -36,6 +36,16 @@
   "put_away_on",
   "history_section",
   "movement_history",
+  "retention_section",
+  "retention_category",
+  "final_action",
+  "officer",
+  "column_break_ret",
+  "retention_starts",
+  "disposal_due",
+  "disposal_status",
+  "disposal_record",
+  "disposed_on",
   "lifecycle_section",
   "opened_on",
   "opened_by",
@@ -277,6 +287,78 @@
    "label": "Movement History"
   },
   {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:doc.retention_category || doc.disposal_status",
+   "fieldname": "retention_section",
+   "fieldtype": "Section Break",
+   "label": "Retention and Disposal"
+  },
+  {
+   "fieldname": "retention_category",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Retention Category",
+   "options": "Retention Schedule"
+  },
+  {
+   "fieldname": "final_action",
+   "fieldtype": "Data",
+   "label": "At the End",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "For categories counted from the officer leaving service: whose record this is.",
+   "fieldname": "officer",
+   "fieldtype": "Link",
+   "label": "Officer (Pension Records)",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "column_break_ret",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The file's closing date, or the officer's leaving date.",
+   "fieldname": "retention_starts",
+   "fieldtype": "Date",
+   "label": "Retention Starts",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "disposal_due",
+   "fieldtype": "Date",
+   "in_standard_filter": 1,
+   "label": "Disposal Due",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "disposal_status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Disposal Status",
+   "no_copy": 1,
+   "options": "\nDue for Review\nProposed\nDisposed\nTransferred\nRetained Permanently",
+   "read_only": 1
+  },
+  {
+   "fieldname": "disposal_record",
+   "fieldtype": "Link",
+   "label": "Disposal Record",
+   "no_copy": 1,
+   "options": "Disposal Record",
+   "read_only": 1
+  },
+  {
+   "fieldname": "disposed_on",
+   "fieldtype": "Date",
+   "label": "Disposed / Transferred On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "lifecycle_section",
    "fieldtype": "Section Break",
    "label": "Opening and Closing"
@@ -351,7 +433,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-23 21:00:00.000000",
+ "modified": "2026-12-10 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Registry",
  "name": "Registry File",

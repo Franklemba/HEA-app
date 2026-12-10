@@ -11,6 +11,7 @@
   "parent_file_subject",
   "is_group",
   "disabled",
+  "default_retention_category",
   "review_section",
   "needs_review",
   "review_note",
@@ -67,6 +68,13 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
+  },
+  {
+   "description": "New files opened under this subject take this category.",
+   "fieldname": "default_retention_category",
+   "fieldtype": "Link",
+   "label": "Default Retention Category",
+   "options": "Retention Schedule"
   },
   {
    "collapsible": 1,
@@ -130,7 +138,7 @@
  "index_web_pages_for_search": 0,
  "is_tree": 1,
  "links": [],
- "modified": "2026-12-01 18:00:00.000000",
+ "modified": "2026-12-10 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Registry",
  "name": "File Subject",

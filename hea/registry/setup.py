@@ -120,6 +120,8 @@ def after_migrate():
 	setup_routing()
 	from hea.registry.movement_setup import setup_movement
 	setup_movement()
+	from hea.registry.retention_setup import setup_retention
+	setup_retention()
 
 
 def import_file_index():

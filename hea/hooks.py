@@ -154,7 +154,7 @@ after_install = ["hea.registry.setup.after_migrate"]
 # 	}
 # }
 
-REGISTRY_RECORDS = ("Correspondence", "Registry File", "File Subject", "File Movement", "File Request")
+REGISTRY_RECORDS = ("Correspondence", "Registry File", "File Subject", "File Movement", "File Request", "Disposal Record")
 
 doc_events = {
     "Drive Permission": {
@@ -188,7 +188,8 @@ doctype_js = {dt: "public/js/registry_record.js" for dt in REGISTRY_RECORDS}
 # ---------------
 
 scheduler_events = {
-	"daily": ["hea.registry.escalation.escalate_overdue", "hea.registry.movement.flag_overdue_files"],
+	"daily": ["hea.registry.escalation.escalate_overdue", "hea.registry.movement.flag_overdue_files",
+		"hea.registry.retention.review_due_files"],
 }
 
 # scheduler_events = {

@@ -38,6 +38,7 @@ class RegistryFile(Document):
 		log_view(self)
 
 	def validate(self):
+		self.keep_disposed_entry()
 		self.file_title = " ".join((self.file_title or "").split())
 		if frappe.db.get_value("File Subject", self.file_subject, "is_group"):
 			frappe.throw(_("Files are opened under a subject, not a group."))
@@ -58,6 +59,19 @@ class RegistryFile(Document):
 			self.status = "Open"
 			self.opened_on = self.opened_on or nowdate()
 			self.opened_by = self.opened_by or frappe.session.user
+			self.retention_category = self.retention_category or frappe.db.get_value(
+				"File Subject", self.file_subject, "default_retention_category")
+		from hea.registry.retention import compute
+		compute(self)
+
+	def keep_disposed_entry(self):
+		"""A disposed or transferred file stays in the index as a record of what happened: it is not changed again."""
+		if self.is_new() or self.flags.from_disposal:
+			return
+		before = self.get_doc_before_save()
+		if before and before.disposal_status in ("Disposed", "Transferred"):
+			frappe.throw(_("File {0} was {1} under {2}; its index entry is kept as it is.").format(
+				self.name, _(before.disposal_status).lower(), before.disposal_record), frappe.PermissionError)
 
 	def set_current_location(self):
 		if self.holder:

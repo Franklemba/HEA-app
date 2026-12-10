@@ -7,7 +7,7 @@ from frappe import _
 from frappe.utils import now_datetime
 
 OFFICER = "Documentation and Registry Officer"
-PROTECTED = ("Correspondence", "Registry File", "File Subject", "File Movement", "File Request")
+PROTECTED = ("Correspondence", "Registry File", "File Subject", "File Movement", "File Request", "Disposal Record")
 
 
 def is_officer(user=None):
@@ -37,6 +37,12 @@ def delete_record(doctype, name, reason):
 		frappe.throw(_("Give the reason for deleting {0}.").format(name))
 	doc = frappe.get_doc(doctype, name)
 	doc.check_permission("delete")
+	return remove_logged(doc, reason)
+
+
+def remove_logged(doc, reason):
+	"""Delete a registry record and keep it in the Registry Deletion Log. Callers check who may do it."""
+	doctype, name = doc.doctype, doc.name
 	declared = doc.docstatus == 1
 	data = doc.as_json()
 	title = doc.get_title()
@@ -45,7 +51,10 @@ def delete_record(doctype, name, reason):
 		doc.db_set("docstatus", 2, update_modified=False)
 	frappe.flags.registry_deletion = {"doctype": doctype, "name": name}
 	try:
-		frappe.delete_doc(doctype, name)
+		# History stays: paper-file loans made for a letter keep their row but no longer point at it.
+		if doctype == "Correspondence":
+			frappe.db.set_value("File Movement", {"correspondence": name}, "correspondence", None, update_modified=False)
+		frappe.delete_doc(doctype, name, ignore_permissions=True)
 	finally:
 		frappe.flags.registry_deletion = None
 	copy = frappe.db.get_value("Deleted Document", {"deleted_doctype": doctype, "deleted_name": name}, "name",

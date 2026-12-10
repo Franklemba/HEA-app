@@ -87,6 +87,15 @@ function act(frm, method, title, fields) {
 }
 
 function show_whereabouts(frm) {
+	if (["Disposed", "Transferred"].includes(frm.doc.disposal_status)) {
+		frm.set_intro(__("{0} under {1} on {2}. This entry is kept so the index stays complete.", [
+			frm.doc.disposal_status === "Disposed" ? __("Destroyed") : __("Transferred to the National Archives"),
+			frm.doc.disposal_record, frappe.datetime.str_to_user(frm.doc.disposed_on)]), "gray");
+		return;
+	}
+	if (frm.doc.disposal_status === "Due for Review") {
+		frm.set_intro(__("The retention period ended on {0}: due for disposal review.", [frappe.datetime.str_to_user(frm.doc.disposal_due)]), "orange");
+	}
 	if (frm.doc.status === "Closed") return;
 	const mine = frm.doc.holder === frappe.session.user;
 	if (mine && !frm.doc.put_away_requested) {

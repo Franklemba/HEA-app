@@ -8,7 +8,8 @@ from hea.registry.mail_register import col
 ROLES = ("System Manager", "Documentation and Registry Officer", "Registry Staff", "Departmental Head", "General Staff",
 	"Management and Authorised Auditors")
 DOCTYPES = ("Correspondence", "Registry File", "File Subject", "File Movement", "File Request", "Registry Settings",
-	"Confidentiality Level", "Correspondence Urgency", "Delivery Mode", "Registry Deletion Log", "Confidential View Log")
+	"Confidentiality Level", "Correspondence Urgency", "Delivery Mode", "Retention Schedule", "Disposal Record",
+	"Registry Deletion Log", "Confidential View Log")
 RIGHTS = ("read", "write", "create", "submit", "delete", "report", "export", "print")
 NOTES = {
 	"Correspondence": _("Need to know applies. Heads and officers act only through their workflow steps. Declared when "
@@ -17,6 +18,9 @@ NOTES = {
 		"Bring Up by the holder. Delete only by the Officer, with a reason."),
 	"File Movement": _("Created by Registry's issue and transfer actions only."),
 	"File Request": _("Users see and cancel their own requests; Registry answers them."),
+	"Disposal Record": _("Prepared and carried out by the Officer; approved by Management, never by the person who proposed it. "
+		"Nothing is destroyed or transferred without approval."),
+	"Retention Schedule": _("HEA's approved schedule: years, what starts the clock, and the action at the end."),
 	"Registry Deletion Log": _("Written by the system; nobody edits or deletes it."),
 	"Confidential View Log": _("Written by the system; nobody edits or deletes it."),
 }
