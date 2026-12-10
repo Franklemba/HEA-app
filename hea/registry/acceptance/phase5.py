@@ -32,7 +32,7 @@ def run():
     reg, off, head, gen, mgmt, sysm = (U["Registry Staff"], U["Documentation and Registry Officer"], U["Departmental Head"],
         U["General Staff"], U["Management and Authorised Auditors"], U["System Manager"])
     other_head = user("t.legalhead@test.local", "Departmental Head")
-    st = frappe.get_single("Registry Settings"); st.drive_team = TEAM
+    st = frappe.get_single("Registry Settings"); st.department_heads = [r for r in st.department_heads if r.department not in ("Quality Assurance - HEA", "Legal - HEA")]  # inside the rolled-back run only; st.drive_team = TEAM
     st.append("department_heads", {"department": QA, "head": head}); st.save()
     frappe.clear_document_cache("Registry Settings", "Registry Settings")
     team = frappe.get_doc("Drive Team", TEAM); team.append("users", {"user": reg, "access_level": 1}); team.save(ignore_permissions=True)

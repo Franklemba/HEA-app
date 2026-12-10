@@ -232,6 +232,12 @@ def reset_lab(remove_users=0):
 		drive = inside + linked + folders
 		for name in items:
 			frappe.db.set_value("Correspondence", name, "docstatus", 2, update_modified=False)
+		# Disposal records that list lab files go first (a carried-out one is taken out of force like a declared record).
+		disposals = frappe.get_all("Disposal Record File", {"registry_file": ["in", files or [""]], "parenttype": "Disposal Record"},
+			pluck="parent", distinct=True)
+		for name in disposals:
+			frappe.db.set_value("Disposal Record", name, "docstatus", 2, update_modified=False)
+			frappe.delete_doc("Disposal Record", name, force=True, ignore_permissions=True)
 		requests = frappe.get_all("File Request", {"registry_file": ["in", files or [""]]}, pluck="name")
 		movements = frappe.get_all("File Movement", {"registry_file": ["in", files or [""]]}, pluck="name")
 		for f in files:
@@ -248,6 +254,9 @@ def reset_lab(remove_users=0):
 				frappe.delete_doc("Registry Deletion Log", name, force=True, ignore_permissions=True)
 		for f in files:
 			frappe.delete_doc("Registry File", f, force=True, ignore_permissions=True)
+		for name in frappe.get_all("Retention Schedule", {"category": ["like", "%(sample)"]}, pluck="name"):
+			frappe.db.set_value("Registry File", {"retention_category": name}, "retention_category", None, update_modified=False)
+			frappe.delete_doc("Retention Schedule", name, force=True, ignore_permissions=True)
 		for subject in reversed(lab_subjects()):
 			frappe.delete_doc("File Subject", subject, force=True, ignore_permissions=True)
 

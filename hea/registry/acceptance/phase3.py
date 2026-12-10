@@ -23,7 +23,19 @@ def browser_doc(name):
     return frappe.get_doc(_json.loads(frappe.as_json(frappe.get_doc("Correspondence", name).as_dict())))
 QA, LEGAL, FILE = "Quality Assurance - HEA", "Legal - HEA", "HEA/101/1/2"
 
+def card_counts():
+    import json as _j
+    from frappe.desk.doctype.number_card.number_card import get_result
+    out = {}
+    for nm in ("Pending Correspondence", "Overdue Correspondence"):
+        c = frappe.get_doc("Number Card", nm)
+        dyn = [[a, b, op, nowdate() if v == "frappe.datetime.get_today()" else v] for a, b, op, v in _j.loads(c.dynamic_filters_json or "[]")]
+        out[nm] = get_result(c, _j.loads(c.filters_json) + dyn)
+    return out
+
+
 def run():
+    base = card_counts()  # records already in the system (demo data) are not part of this test
     def user(email, role):
         frappe.get_doc({"doctype": "User", "email": email, "first_name": email.split("@")[0], "send_welcome_email": 0,
                         "roles": [{"role": role}]}).insert(ignore_permissions=True)
@@ -34,7 +46,7 @@ def run():
     mgmt = user("t.mgmt@test.local", "Management and Authorised Auditors")
     other_head = user("t.legalhead@test.local", "Departmental Head")
     other = user("t.other@test.local", "General Staff")
-    st = frappe.get_single("Registry Settings")
+    st = frappe.get_single("Registry Settings"); st.department_heads = [r for r in st.department_heads if r.department not in ("Quality Assurance - HEA", "Legal - HEA")]  # inside the rolled-back run only
     st.append("department_heads", {"department": QA, "head": head})
     st.append("department_heads", {"department": LEGAL, "head": other_head})
     st.append("escalation_contacts", {"user": mgmt})
@@ -161,7 +173,8 @@ def run():
         dyn = [[a, b, op, nowdate() if v == "frappe.datetime.get_today()" else v] for a, b, op, v in _j.loads(c.dynamic_filters_json or "[]")]
         return get_result(c, _j.loads(c.filters_json) + dyn)
     cards = {nm: card(nm) for nm in ("Pending Correspondence", "Overdue Correspondence")}
-    check("6b", "Number cards: 1 pending, 0 overdue (the overdue item was given a new due date)", cards == {"Pending Correspondence": 1, "Overdue Correspondence": 0}, f"{cards}")
+    cards = {k: cards[k] - base[k] for k in cards}
+    check("6b", "Number cards: this test adds 1 pending, 0 overdue (the overdue item was given a new due date)", cards == {"Pending Correspondence": 1, "Overdue Correspondence": 0}, f"{cards}")
 
 try:
     run()

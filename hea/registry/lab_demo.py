@@ -196,10 +196,53 @@ def load_demo():
 		frappe.get_doc({"doctype": "File Request", "registry_file": accreditation,
 			"purpose": "Prepare for the inspection visit"}).insert()
 
+		# 10. Retention: closed files past, near and beyond their retention period.
+		add_retention_demo()
+
 		as_("Administrator")
 		frappe.db.commit()
 		lab.run_daily_jobs()  # overdue paper file, due-tomorrow and Bring Up reminders
+		from hea.registry.retention import review_due_files
+		review_due_files()  # the disposal review list, and the Records Officer's notification
 	finally:
 		frappe.set_user(me)
 	frappe.db.commit()
 	return lab.status()
+
+
+# Sample categories the demo adds beside HEA's schedule (removed by Reset Lab, which looks for "(sample)").
+SAMPLE_CATEGORIES = (
+	("Annual Reports (sample)", 10, "Transfer to National Archives"),
+	("Board and Committee Minutes (sample)", 0, "Keep Permanently"),
+)
+RETENTION_FILES = (  # title, category, closed how many years ago
+	("PAYMENT VOUCHERS 2017", "Payment and Journal Vouchers", 8),
+	("CASH BOOKS AND LEDGERS 2014", "Cash Books and Ledgers", 11),
+	("ANNUAL REPORTS 2013", "Annual Reports (sample)", 11),
+	("RECEIPTS 2021", "Receipts", 4),
+	("BOARD MINUTES 2010 TO 2015", "Board and Committee Minutes (sample)", 10),
+)
+
+
+def add_retention_demo():
+	"""Closed demonstration files whose retention has run out (to destroy, to transfer), one not yet due and one kept
+	permanently, opened and closed by the registry clerk."""
+	from frappe.utils import add_years
+	from hea.registry.retention import refresh
+
+	as_("Administrator")
+	for category, years, action in SAMPLE_CATEGORIES:
+		if not frappe.db.exists("Retention Schedule", category):
+			frappe.get_doc({"doctype": "Retention Schedule", "category": category, "retention_years": years,
+				"final_action": action, "description": "Sample category for the demonstration."}).insert(ignore_permissions=True)
+	subject = lab.lab_subject()
+	for title, category, years_ago in RETENTION_FILES:
+		if not frappe.db.exists("Retention Schedule", category):
+			continue
+		as_("lab.registry")
+		f = frappe.get_doc({"doctype": "Registry File", "file_subject": subject, "file_title": title, "department": QA,
+			"retention_category": category, "physical_location": "Archive room, shelf R"}).insert()
+		frappe.get_doc("Registry File", f.name).close_file("Year ended")
+		closed = add_years(getdate(nowdate()), -years_ago)
+		frappe.db.set_value("Registry File", f.name, {"closed_on": closed, "opened_on": add_years(closed, -1)}, update_modified=False)
+		refresh(f.name)

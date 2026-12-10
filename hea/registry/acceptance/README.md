@@ -7,4 +7,4 @@ everything back (scans written to disk are removed too). Run from the bench's `s
 
 Phase 1 also needs the text of the 2020 file index at /tmp/hea_index.txt.
 
-The checks add their own test users and Departmental Heads; remove the Test Lab first (Registry Lab → Remove Lab Completely) so the lab heads are not picked up instead.
+The checks add their own test users and Departmental Heads (setting aside, inside their rolled-back run, any heads already set for Quality Assurance and Legal).
