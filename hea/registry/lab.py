@@ -12,7 +12,7 @@ from frappe import _
 from frappe.utils import add_days, add_to_date
 
 DOMAIN = "hea-lab.test"
-LAB_SUBJECT = "LAB – TEST LAB SUBJECT"
+LAB_SUBJECT = "DEMONSTRATION – SAMPLE FILES"
 QA, LEGAL = "Quality Assurance - HEA", "Legal - HEA"
 
 USERS = (  # login, first name, last name, role
@@ -26,11 +26,12 @@ USERS = (  # login, first name, last name, role
 	("lab.sysadmin", "Lab", "System Administrator", "System Manager"),
 )
 HEADS = {QA: "lab.qa.head", LEGAL: "lab.legal.head"}
-FILES = (  # title, department
-	("LAB – ACCREDITATION OF LEARNING PROGRAMMES – SAMPLE UNIVERSITY", QA),
-	("LAB – COMPLAINTS AGAINST HIGHER EDUCATION INSTITUTIONS", QA),
-	("LAB – STAFF DISCIPLINARY CASES", LEGAL),
-	("LAB – BOARD PAPERS 2025", QA),
+FILES = (  # title, department (the lab subject marks them as demonstration files)
+	("ACCREDITATION OF LEARNING PROGRAMMES – KAFUE VALLEY UNIVERSITY", QA),
+	("COMPLAINTS AGAINST HIGHER EDUCATION INSTITUTIONS", QA),
+	("STAFF DISCIPLINARY CASES", LEGAL),
+	("BOARD PAPERS 2025", QA),
+	("INSTITUTIONAL AUDITS 2026", QA),
 )
 
 

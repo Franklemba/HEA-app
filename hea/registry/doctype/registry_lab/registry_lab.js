@@ -11,6 +11,9 @@ frappe.ui.form.on("Registry Lab", {
 			</div>`);
 		load_status(frm);
 		frm.add_custom_button(__("Set Up Lab"), () => run(frm, "setup_lab", {}, __("Lab is ready")));
+		frm.add_custom_button(__("Load Demo Data"), () =>
+			frappe.confirm(__("Clear the lab and fill it with two weeks of sample registry work (letters at every stage, paper files out and overdue, a confidential case)? Takes about a minute."),
+				() => run(frm, "load_demo", {}, __("Demo data loaded"), "hea.registry.lab_demo")));
 		frm.add_custom_button(__("Fast-Forward and Run Morning Jobs"), () =>
 			run(frm, "fast_forward", { days: frm.doc.days || 0 }, __("Morning jobs run")).then((r) => {
 				if (!r) return;
@@ -31,8 +34,8 @@ frappe.ui.form.on("Registry Lab", {
 	},
 });
 
-function run(frm, method, args, done) {
-	return frappe.xcall(`${LAB}.${method}`, args, { freeze: true }).then((r) => {
+function run(frm, method, args, done, module) {
+	return frappe.xcall(`${module || LAB}.${method}`, args, { freeze: true, freeze_message: __("Working…") }).then((r) => {
 		frappe.show_alert({ message: done, indicator: "green" });
 		load_status(frm);
 		return r;
