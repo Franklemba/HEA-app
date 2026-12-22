@@ -39,7 +39,7 @@ def run():
         return frappe.get_doc({"doctype": "Correspondence", "subject": "Print test", "registry_file": FILE, "department": QA, **kw}).insert().name
 
     a = new(direction="Incoming", sender="Test College")
-    act(reg, a, "Assign to Department"); act(head, a, "Assign to Officer", {"assigned_officer": off})
+    act(reg, a, "Assign to Department"); act(head, a, "Assign to Officer", {"assigned_officer": off, "due_date": "2027-01-05"})
     act(off, a, "Record Action", {"action_taken": ONE}); act(head, a, "Start Review")
     act(head, a, "Send Back", {"reason": WHY}); act(off, a, "Record Action", {"action_taken": TWO}); act(head, a, "Start Review")
     doc = frappe.get_doc("Correspondence", a); t = correspondence_trail(doc)
@@ -48,7 +48,8 @@ def run():
         ("Review Started", "Head"), ("Sent Back", "Head"), ("Action Taken", "Officer"), ("Review Started", "Head")]
     check(1, "Every action is listed in order with the person who took it", got == want, len(got))
     said = [text for s in t.steps for label, text in s.detail if label in ("Response", "Reason")]
-    check(2, "The first response still shows after it was replaced, with the send-back reason between them", said == [ONE, WHY, TWO], said)
+    check(2, "The first response still shows after it was replaced, with the send-back reason between them", said == [ONE, WHY, TWO]
+        and ("Due", "05 Jan 2027") in t.steps[2].detail, said + t.steps[2].detail)
     check(3, "The stage strip stops at the current stage, and the holder is named", [s.state for s in t.route] ==
         ["done"] * 4 + ["now"] + ["next"] * 3 and t.holder.name.startswith("Head") and t.complete, doc.workflow_state)
     frappe.set_user(off)

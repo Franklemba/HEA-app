@@ -10,7 +10,7 @@ from pathlib import Path
 
 import frappe
 from frappe import _
-from frappe.utils import formatdate, get_datetime
+from frappe.utils import formatdate, get_datetime, getdate
 
 PRINT_FORMAT = "HEA Correspondence Record"
 TEMPLATES = Path(__file__).parent.parent / "templates" / "print_formats"
@@ -36,7 +36,10 @@ def person(user):
 def correspondence_trail(doc):
 	"""The letter's journey to its current stage: `steps` in order, `route` for the stage strip, `holder` it is with now,
 	and `complete` = False when the history doesn't reach the current stage (so the print says so, not guesses)."""
-	versions = [(v.owner, v.creation, json.loads(v.data or "{}").get("changed") or []) for v in frappe.get_all(
+	kinds = {f.fieldname: f.fieldtype for f in doc.meta.fields}
+	stored = lambda data: [(f, as_typed(old, kinds.get(f)), as_typed(new, kinds.get(f)))
+		for f, old, new in json.loads(data or "{}").get("changed") or []]
+	versions = [(v.owner, v.creation, stored(v.data)) for v in frappe.get_all(
 		"Version", {"ref_doctype": doc.doctype, "docname": doc.name}, ["owner", "creation", "data"], order_by="creation asc, name asc")]
 
 	# Replay the changes: each field starts at the value its first change replaced, or never changed.
@@ -75,6 +78,15 @@ def correspondence_trail(doc):
 			for i, s in enumerate(route)],
 		holder=person(doc.current_holder) if doc.current_holder else None,
 	)
+
+
+def as_typed(value, fieldtype):
+	"""History keeps values as they were shown: line breaks as <br>, dates day first (05-01-2027 is 5 January)."""
+	if not isinstance(value, str):
+		return value
+	if fieldtype == "Date":
+		return getdate(value) if value[:4].isdigit() else getdate(value, parse_day_first=True)
+	return value.replace("<br>", "\n")
 
 
 def stages_seen(versions):
