@@ -1,5 +1,6 @@
 const REGISTRY_ROLES = ["Documentation and Registry Officer", "Registry Staff", "System Manager"];
-const DRIVE_URL_PREFIX = "/api/method/drive.api.files.get_file_content?entity_name=";
+const IN_REGISTRY_TEAM = ["Documentation and Registry Officer", "Registry Staff"];
+const SCAN_URL = "/api/method/hea.registry.drive.open_scan?entity_name="; // checks the letter's permissions
 
 frappe.ui.form.on("Correspondence", {
 	setup(frm) {
@@ -40,8 +41,11 @@ frappe.ui.form.on("Correspondence", {
 			return;
 		}
 		if (frm.doc.drive_file) {
-			frm.add_custom_button(__("Open in Drive"), () => window.open(`/drive/f/${frm.doc.drive_file}`), __("Scan"));
-			frm.add_custom_button(__("Download"), () => window.open(DRIVE_URL_PREFIX + frm.doc.drive_file + "&trigger_download=1"), __("Scan"));
+			frm.add_custom_button(__("Open"), () => window.open(SCAN_URL + frm.doc.drive_file), __("Scan"));
+			frm.add_custom_button(__("Download"), () => window.open(SCAN_URL + frm.doc.drive_file + "&trigger_download=1"), __("Scan"));
+			if (IN_REGISTRY_TEAM.some((r) => frappe.user.has_role(r))) {
+				frm.add_custom_button(__("Open in Drive"), () => window.open(`/drive/f/${frm.doc.drive_file}`), __("Scan"));
+			}
 		}
 		const is_registry = REGISTRY_ROLES.some((r) => frappe.user.has_role(r));
 		const finished = ["Approved", "Filed", "Closed"].includes(frm.doc.workflow_state);

@@ -5,4 +5,6 @@ from frappe.model.document import Document
 
 
 class RegistrySettings(Document):
-	pass
+	def on_update(self):
+		from hea.registry.drive import sync_team_members
+		sync_team_members()

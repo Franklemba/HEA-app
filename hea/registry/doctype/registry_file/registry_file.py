@@ -64,6 +64,11 @@ class RegistryFile(Document):
 		from hea.registry.retention import compute
 		compute(self)
 
+	def on_update(self):
+		if self.has_value_changed("confidentiality_level"):
+			from hea.registry.confidentiality import cover_letters
+			cover_letters(self)
+
 	def keep_disposed_entry(self):
 		"""A disposed or transferred file stays in the index as a record of what happened: it is not changed again."""
 		if self.is_new() or self.flags.from_disposal:

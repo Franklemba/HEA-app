@@ -49,6 +49,7 @@ def remove_logged(doc, reason):
 	if declared:
 		# A declared record cannot be cancelled by anyone; the Officer's deletion takes it out of force first.
 		doc.db_set("docstatus", 2, update_modified=False)
+	scan = doc.get("drive_file") if doctype == "Correspondence" else None
 	frappe.flags.registry_deletion = {"doctype": doctype, "name": name}
 	try:
 		# History stays: paper-file loans made for a letter keep their row but no longer point at it.
@@ -57,6 +58,9 @@ def remove_logged(doc, reason):
 		frappe.delete_doc(doctype, name, ignore_permissions=True)
 	finally:
 		frappe.flags.registry_deletion = None
+	if scan:
+		from hea.registry.drive import delete_scan
+		delete_scan(scan)
 	copy = frappe.db.get_value("Deleted Document", {"deleted_doctype": doctype, "deleted_name": name}, "name",
 		order_by="creation desc")
 	log = frappe.get_doc({

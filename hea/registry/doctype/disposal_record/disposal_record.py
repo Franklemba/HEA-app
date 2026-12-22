@@ -155,6 +155,7 @@ def remove_drive_folder(folder):
 	if not folder or not frappe.db.exists("Drive File", folder):
 		return
 	path = frappe.db.get_value("Drive File", folder, "path")
+	rescue_other_scans(path)
 	inside = frappe.get_all("Drive File", {"path": ["like", (path or "").rstrip("/") + "/%"]}, ["name", "path"]) if path else []
 	site = Path(frappe.get_site_path("private/files")).resolve()
 	for d in inside + [frappe._dict(name=folder, path=path)]:
@@ -163,6 +164,21 @@ def remove_drive_folder(folder):
 		p = (site / d.path).resolve() if d.path else None
 		if p and p != site and p.is_relative_to(site):
 			frappe.db.after_commit.add(lambda p=p: _remove(p))
+
+
+def rescue_other_scans(path):
+	"""A scan here may belong to a letter that is on another file: it goes to that file's folder, never with this one."""
+	from hea.registry.drive import refile_scan
+	if not path:
+		return
+	for name in frappe.db.sql("""select c.name from `tabCorrespondence` c join `tabDrive File` d on d.name = c.drive_file
+			where d.path like %s""", (path.rstrip("/") + "/%",), pluck=True):
+		letter = frappe.get_doc("Correspondence", name)
+		if not letter.registry_file:
+			frappe.throw(_("The scan of {0} is in this file's folder, but the letter is on no file. File it first.").format(name))
+		refile_scan(letter)
+		if frappe.db.get_value("Drive File", letter.drive_file, "path").startswith(path.rstrip("/") + "/"):
+			frappe.throw(_("The scan of {0} could not be moved out of this file's folder.").format(name))
 
 
 def _remove(p):

@@ -1,43 +1,62 @@
-"""Drive guard: a scan that belongs to a declared registry record cannot be trashed, deleted, moved or renamed.
+"""Drive guard: registry folders and scans change only through the registry.
 
-Drive moves files on disk before it saves them, so the checks run first: in the Drive File class (move, rename,
-permanent delete) and around Drive's trash endpoint. validate and on_trash are a backstop.
+A scan belongs to its letter from the moment it is filed, declared or not, so Drive cannot trash, delete, move, rename
+or share it, or add files beside it. Drive moves files on disk before it saves them, so the checks run first: in the
+Drive File class and around Drive's trash endpoint. validate and on_trash are a backstop.
 """
 
 import frappe
 from frappe import _
 from drive.drive.doctype.drive_file.drive_file import DriveFile
 
+from hea.registry.drive import registry_team
+
+
+def registry_working():
+	# The registry's own code, the Test Lab's reset, or an approved disposal being carried out.
+	return frappe.flags.registry_drive or frappe.flags.registry_lab_reset or frappe.flags.registry_disposal
+
 
 def protecting_record(entity):
-	"""The declared Correspondence a Drive file (or anything inside a Drive folder) belongs to, if any."""
+	"""The letter or registry file that a Drive file or folder (or anything inside it) belongs to, if any."""
 	name = entity.name if hasattr(entity, "name") else entity
-	direct = frappe.db.get_value("Correspondence", {"drive_file": name, "docstatus": 1}, "name")
-	if direct:
-		return direct
-	info = entity if hasattr(entity, "is_group") else frappe.db.get_value("Drive File", name, ["is_group", "path"], as_dict=True)
+	record = frappe.db.get_value("Correspondence", {"drive_file": name}, "name") or frappe.db.get_value(
+		"Registry File", {"drive_folder": name}, "name")
+	if record:
+		return record
+	info = frappe.db.get_value("Drive File", name, ["is_group", "path", "team"], as_dict=True)
 	if info and info.is_group and info.path:
 		inside = frappe.db.sql(
 			"""select c.name from `tabCorrespondence` c join `tabDrive File` d on d.name = c.drive_file
-			where c.docstatus = 1 and d.path like %s limit 1""",
+			where d.path like %s limit 1""",
 			(info.path.rstrip("/") + "/%",),
 		)
-		return inside[0][0] if inside else None
+		if inside:
+			return inside[0][0]
+	if info and info.team and info.team == registry_team():
+		return _("the Registry")
 	return None
 
 
 def refuse_if_protected(entity, action):
-	if frappe.flags.registry_lab_reset or frappe.flags.registry_disposal:
-		return  # the Test Lab's reset, or an approved disposal carried out
+	if registry_working():
+		return
 	record = protecting_record(entity)
 	if record:
 		frappe.throw(
-			_("This scan belongs to declared record {0}, so it cannot be {1}.").format(frappe.bold(record), _(action)),
+			_("This belongs to {0} in the registry, so it cannot be {1} in Drive.").format(frappe.bold(record), _(action)),
 			frappe.PermissionError,
 		)
 
 
 class RegistryDriveFile(DriveFile):
+	def before_insert(self):
+		if registry_working() or not self.parent_entity:
+			return
+		if self.team and self.team == registry_team() or frappe.db.exists("Registry File", {"drive_folder": self.parent_entity}):
+			frappe.throw(_("Scans are filed here by registering a letter in the registry, not by uploading to Drive."),
+				frappe.PermissionError)
+
 	def move(self, *args, **kwargs):
 		refuse_if_protected(self, "moved")
 		return super().move(*args, **kwargs)
@@ -45,6 +64,10 @@ class RegistryDriveFile(DriveFile):
 	def rename(self, *args, **kwargs):
 		refuse_if_protected(self, "renamed")
 		return super().rename(*args, **kwargs)
+
+	def share(self, *args, **kwargs):
+		refuse_if_protected(self, "shared")
+		return super().share(*args, **kwargs)
 
 	def permanent_delete(self, *args, **kwargs):
 		refuse_if_protected(self, "deleted")
@@ -65,7 +88,7 @@ class RegistryDriveFile(DriveFile):
 
 @frappe.whitelist()
 def remove_or_restore(entity_names, client=None):
-	"""Drive's trash, with declared-record scans refused before anything moves on disk."""
+	"""Drive's trash, with registry scans and folders refused before anything moves on disk."""
 	import json
 
 	from drive.api.files import remove_or_restore as drive_remove_or_restore

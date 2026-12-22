@@ -10,3 +10,4 @@ hea.patches.set_file_locations
 hea.patches.fix_movement_notification_names
 hea.patches.declare_closed_correspondence
 hea.patches.mark_lab_subjects
+hea.patches.registry_drive_team

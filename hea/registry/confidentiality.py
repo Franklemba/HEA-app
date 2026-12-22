@@ -6,6 +6,7 @@ opening a record (has_permission), and every view of a restricted item is logged
 """
 
 import frappe
+from frappe import _
 from frappe.utils import now_datetime
 
 BYPASS_USERS = ("Administrator",)
@@ -145,6 +146,28 @@ def file_request_permission(doc, ptype=None, user=None):
 		return None
 	f = _file_of(doc)
 	return _decide(not f or can_see_file(f, user))
+
+
+def outranks(level, other):
+	"""True when `level` is more confidential than `other` (no level is the least)."""
+	rank = lambda lvl: frappe.utils.cint(frappe.db.get_value("Confidentiality Level", lvl, "rank")) if lvl else -1
+	return bool(level) and level != other and rank(level) > rank(other)
+
+
+def cover_letters(file):
+	"""A file became more confidential: so do the letters already on it, declared or not, and their scans leave Drive.
+	Lowering a file's level does not lower its letters: that is decided letter by letter."""
+	from hea.registry.drive import make_private
+
+	level = file.confidentiality_level
+	for item in frappe.get_all("Correspondence", {"registry_file": file.name}, ["name", "confidentiality_level"]):
+		if not outranks(level, item.confidentiality_level):
+			continue
+		doc = frappe.get_doc("Correspondence", item.name)
+		doc.db_set("confidentiality_level", level, update_modified=False)
+		doc.add_comment("Info", _("Now {0}, like its file {1}.").format(_(level), file.name))
+		if doc.drive_file and is_restricted(level):
+			make_private(doc)
 
 
 def log_view(doc):

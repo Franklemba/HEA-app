@@ -11,7 +11,7 @@ frappe.ui.form.on("Registry File", {
 			frm.set_intro(__("The file number is given when you save, as the next number under the subject."));
 			return;
 		}
-		if (frm.doc.drive_folder) {
+		if (frm.doc.drive_folder && ["Documentation and Registry Officer", "Registry Staff"].some((r) => frappe.user.has_role(r))) {
 			frm.add_custom_button(__("Drive Folder"), () => window.open(`/drive/folder/${frm.doc.drive_folder}`));
 		}
 		const is_registry = REGISTRY_ROLES.some((r) => frappe.user.has_role(r));

@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.model.naming import make_autoname
 from frappe.utils import add_days, cint, getdate, nowdate
 
-from hea.registry.drive import DRIVE_URL_PREFIX, file_scan_in_drive
+from hea.registry.drive import sync_scan
 
 SERIES_FIELD = {"Incoming": "incoming_series", "Outgoing": "outgoing_series", "Internal": "internal_series"}
 REGISTRY_ROLES = {"Documentation and Registry Officer", "Registry Staff", "System Manager"}
@@ -46,9 +46,8 @@ class Correspondence(Document):
 
 	def validate(self):
 		self.subject = " ".join((self.subject or "").split())
-		self.inherit_file_confidentiality()
-		self.keep_restricted_scans_out_of_drive()
 		self.check_edit_rights()
+		self.inherit_file_confidentiality()  # after the check: the level comes from the file, not from this person
 		self.check_file_is_open()
 		self.assign_folio()
 		self.set_department_head()
@@ -60,8 +59,7 @@ class Correspondence(Document):
 				self.set(field, None)
 
 	def on_update(self):
-		if self.scan and self.registry_file and not self.scan.startswith(DRIVE_URL_PREFIX):
-			file_scan_in_drive(self)
+		sync_scan(self)
 
 	# ---- confidentiality ---------------------------------------------------------------------
 
@@ -69,18 +67,10 @@ class Correspondence(Document):
 		"""An item is at least as confidential as the file it is on."""
 		if not self.registry_file:
 			return
+		from hea.registry.confidentiality import outranks
 		file_level = frappe.db.get_value("Registry File", self.registry_file, "confidentiality_level")
-		if not file_level or file_level == self.confidentiality_level:
-			return
-		rank = lambda lvl: cint(frappe.db.get_value("Confidentiality Level", lvl, "rank")) if lvl else -1
-		if rank(file_level) > rank(self.confidentiality_level):
+		if outranks(file_level, self.confidentiality_level):
 			self.confidentiality_level = file_level
-
-	def keep_restricted_scans_out_of_drive(self):
-		from hea.registry.confidentiality import is_restricted
-		if self.drive_file and is_restricted(self.confidentiality_level) and self.has_value_changed("confidentiality_level"):
-			frappe.throw(_("This item's scan is already in the shared Drive folder. Restricted items keep their scan as a "
-				"private attachment: ask the Documentation and Registry Officer to move the scan before restricting the item."))
 
 	# ---- routing ---------------------------------------------------------------------------------
 
