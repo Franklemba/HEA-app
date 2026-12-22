@@ -129,10 +129,13 @@ def refile_scan(doc):
 	home = get_home_folder(f.team)
 	folder = ensure_file_folder(doc.registry_file, f.team, home, FileManager(), root_folder_title())
 	title = scan_title(doc, os.path.splitext(f.title)[1])
+	# The letter's permissions decided this already; the person saving it has no rights in Drive itself.
 	with registry_work():
+		f.flags.ignore_permissions = True
 		if f.parent_entity != folder:
 			f.move(folder)
 			f = frappe.get_doc("Drive File", f.name)
+			f.flags.ignore_permissions = True
 		if f.title != title:
 			title = get_unused_title(title, folder, entity=f.name)
 			if f.title != title:
@@ -153,6 +156,10 @@ def delete_scan(entity):
 	with registry_work():
 		if f.is_active == 1 and f.parent_entity:
 			update_file_size(f.parent_entity, -(f.file_size or 0))
+		if f.path and manager.exists(f.team, f.path):
+			# Out of the folder at once, so a new scan can take its name; put back if this is rolled back.
+			trash = manager.get_unused_path(f.team, thumbnail.parent.parent / ".trash" / f"{f.name}{Path(f.path).suffix}")
+			f.path = str(manager.move(f, trash))
 		frappe.delete_doc("Drive File", f.name, force=True, ignore_permissions=True)
 	frappe.db.after_commit.add(lambda: manager.delete_file(f))
 	if not manager.s3_enabled:  # a thumbnail shows the first page: never leave one behind
