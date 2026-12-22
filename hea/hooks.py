@@ -165,6 +165,10 @@ doc_events = {
         "on_trash": "hea.registry.confidentiality.clear_cache",
     },
     **{dt: {"on_trash": "hea.registry.records.check_delete"} for dt in REGISTRY_RECORDS},
+    "Leave Application": {
+        "on_submit": "hea.leave_allowance.on_leave_application_submit",
+        "on_cancel": "hea.leave_allowance.on_leave_application_cancel",
+    },
 }
 
 # Records control (Phase 5): need to know, declared Drive scans, deletion with a reason
@@ -181,7 +185,14 @@ has_permission = {
     "File Request": "hea.registry.confidentiality.file_request_permission",
 }
 override_doctype_class = {"Drive File": "hea.overrides.drive_file.RegistryDriveFile"}
-override_whitelisted_methods = {"drive.api.files.remove_or_restore": "hea.overrides.drive_file.remove_or_restore"}
+# Staff never see the app launcher (it lists the underlying product names); go straight to the desk
+website_redirects = [{"source": "/apps", "target": "/app"}]
+
+override_whitelisted_methods = {
+    "drive.api.files.remove_or_restore": "hea.overrides.drive_file.remove_or_restore",
+    # the login page's LDAP sign-in goes through AD first, then the system password
+    "frappe.integrations.doctype.ldap_settings.ldap_settings.login": "hea.auth.login",
+}
 doctype_js = {dt: "public/js/registry_record.js" for dt in REGISTRY_RECORDS}
 
 # Scheduled Tasks
@@ -298,7 +309,7 @@ scheduler_events = {
 fixtures = [
 	{
 		"dt": "Custom Field",
-		"filters": [["name", "in", ["Disciplinary-custom_closed_from_stage", "Disciplinary-custom_closed_on", "Disciplinary-custom_closure_col", "Disciplinary-custom_closure_detail", "Disciplinary-custom_closure_outcome", "Disciplinary-custom_closure_section", "Disciplinary-custom_employee_notify_email", "Disciplinary-custom_offender_grade", "Disciplinary-custom_supervisor_notify_email", "Forced leave-disciplinary_case_no", "HR Settings-custom_disciplinary_section", "HR Settings-custom_verbal_warning_validity_months", "HR Settings-custom_written_warning_validity_months", "Hearing Committee-custom_board_member"]]],
+		"filters": [["name", "in", ["Disciplinary-custom_closed_from_stage", "Disciplinary-custom_closed_on", "Disciplinary-custom_closure_col", "Disciplinary-custom_closure_detail", "Disciplinary-custom_closure_outcome", "Disciplinary-custom_closure_section", "Disciplinary-custom_employee_notify_email", "Disciplinary-custom_offender_grade", "Disciplinary-custom_supervisor_notify_email", "Forced leave-disciplinary_case_no", "HR Settings-custom_disciplinary_section", "HR Settings-custom_verbal_warning_validity_months", "HR Settings-custom_written_warning_validity_months", "Hearing Committee-custom_board_member", "Employee Grade-custom_leave_allowance_net"]]],
 	},
 	{
 		"dt": "Property Setter",
@@ -314,7 +325,7 @@ fixtures = [
 	},
 	{
 		"dt": "Print Format",
-		"filters": [["name", "in", ["Disciplinary Report"]]],
+		"filters": [["name", "in", ["Disciplinary Report", "HEA Payslip"]]],
 	},
 	{
 		"dt": "Report",
