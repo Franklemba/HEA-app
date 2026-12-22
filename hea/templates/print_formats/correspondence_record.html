@@ -1,0 +1,117 @@
+{%- set trail = correspondence_trail(doc) -%}
+{%- set day = "dd MMM yyyy" -%}
+{%- macro cell(label, value, span=1) -%}
+<td colspan="{{ span }}"><span class="k">{{ _(label) }}</span><span class="v">{{ (value | string | e) if value not in (None, "") else "–" }}</span></td>
+{%- endmacro -%}
+{%- macro date(value) -%}{{ frappe.utils.formatdate(value, day) if value else "" }}{%- endmacro -%}
+{%- macro dept(value) -%}{{ (value or "") | replace(" - HEA", "") }}{%- endmacro -%}
+<div class="cr">
+	<table class="cr-head">
+		<tr>
+			<td class="cr-logo"><img src="{{ hea_logo() }}" alt="Higher Education Authority"></td>
+			<td class="cr-org">
+				<div class="cr-org-name">Higher Education Authority</div>
+				<div class="cr-org-sub">Registry and Records Management</div>
+			</td>
+			<td class="cr-doc">
+				<div class="cr-doc-label">{{ _("Correspondence Record") }}</div>
+				<div class="cr-doc-ref">{{ doc.name }}</div>
+			</td>
+		</tr>
+	</table>
+	<div class="cr-rule"></div>
+
+	<table class="cr-title">
+		<tr>
+			<td>
+				<div class="cr-kind">{{ _(doc.direction) }} {{ _("Correspondence") }}</div>
+				<div class="cr-subject">{{ doc.subject | e }}</div>
+			</td>
+			<td class="cr-tags">
+				<span class="tag stage">{{ _(doc.workflow_state or "Registered") }}</span>
+				{%- if doc.urgency %} <span class="tag">{{ _(doc.urgency) }}</span>{% endif %}
+				{%- if doc.confidentiality_level %} <span class="tag level">{{ _(doc.confidentiality_level) }}</span>{% endif %}
+			</td>
+		</tr>
+	</table>
+
+	<table class="cr-route"><tr>
+	{%- for s in trail.route %}
+		<td class="{{ s.state }}"><div class="bar"></div><span>{{ _(s.stage) }}</span></td>
+	{%- endfor %}
+	</tr></table>
+
+	<table class="cr-facts">
+		<colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
+		<tr>
+			{%- if doc.direction == "Outgoing" %}
+			{{ cell("To", doc.recipient, 2) }}
+			{%- elif doc.direction == "Internal" %}
+			{{ cell("From", dept(doc.sender_department) or doc.sender) }}{{ cell("To", doc.recipient or dept(doc.department)) }}
+			{%- else %}
+			{{ cell("From", doc.sender, 2) }}
+			{%- endif %}
+			{{ cell("Their Reference", doc.their_reference) }}
+			{{ cell("Date on the Letter", date(doc.letter_date)) }}
+		</tr>
+		<tr>
+			{{ cell("Department Responsible", dept(doc.department), 2) }}
+			{{ cell("Date Sent" if doc.direction == "Outgoing" else "Date Received", date(doc.register_date)) }}
+			{{ cell("Mode of Delivery", doc.mode_of_delivery) }}
+		</tr>
+		<tr>
+			{{ cell("Registry File", (doc.registry_file or "") ~ ("  " ~ doc.file_title if doc.file_title else ""), 2) }}
+			{{ cell("Folio", doc.folio_number) }}
+			{{ cell("Enclosures", doc.enclosures or "None") }}
+		</tr>
+		{%- if doc.direction != "Outgoing" %}
+		<tr>
+			{{ cell("Action Officer", frappe.db.get_value("User", doc.assigned_officer, "full_name") if doc.assigned_officer else "", 2) }}
+			{{ cell("Due Date", date(doc.due_date)) }}
+			{{ cell("Currently With", trail.holder.name if trail.holder else ("Registry" if doc.workflow_state != "Closed" else "On file")) }}
+		</tr>
+		{%- else %}
+		<tr>
+			{{ cell("Dispatched By", frappe.db.get_value("User", doc.dispatched_by, "full_name") if doc.dispatched_by else "") }}
+			{{ cell("Date Dispatched", date(doc.dispatched_on)) }}
+			{{ cell("Means of Dispatch", doc.dispatch_mode) }}
+			{{ cell("Received By", doc.received_by) }}
+		</tr>
+		{%- if doc.copies_sent_to %}<tr>{{ cell("Copies Sent To", doc.copies_sent_to, 4) }}</tr>{% endif %}
+		{%- endif %}
+		{%- for row in added_fields(doc) | batch(4) %}
+		<tr>{% for label, value in row %}{{ cell(label, value, 5 - (row | length) if loop.last else 1) }}{% endfor %}</tr>
+		{%- endfor %}
+		{%- if doc.corrects_item %}<tr>{{ cell("Corrects", doc.corrects_item, 4) }}</tr>{% endif %}
+		{%- if doc.remarks %}<tr>{{ cell("Remarks", doc.remarks, 4) }}</tr>{% endif %}
+	</table>
+
+	<div class="cr-section">{{ _("Actions on This Correspondence") }}</div>
+	<table class="cr-steps">
+		<thead><tr><th class="n">#</th><th class="when">{{ _("Date and Time") }}</th><th class="who">{{ _("Actioned By") }}</th><th>{{ _("Action and Response") }}</th></tr></thead>
+		<tbody>
+		{%- for s in trail.steps %}
+			<tr class="{{ s.tone }}">
+				<td class="n">{{ loop.index }}</td>
+				<td class="when">{{ frappe.utils.format_datetime(s.on, "dd MMM yyyy") }}<div class="sub">{{ frappe.utils.format_datetime(s.on, "HH:mm") }}</div></td>
+				<td class="who">{{ (s.by.name or _("System")) | e }}{% if s.by.designation %}<div class="sub">{{ s.by.designation | e }}</div>{% endif %}</td>
+				<td><div class="act">{{ s.title }}</div>
+				{%- for label, text in s.detail %}
+					<div class="det">{% if label %}<span>{{ label }}:</span> {% endif %}{{ text | e | replace("\n", "<br>") }}</div>
+				{%- endfor %}</td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	</table>
+	{%- if not trail.complete %}
+	<div class="cr-note">{{ _("The system has no history for the later steps of this item. Its current stage is {0}.").format(_(doc.workflow_state)) }}
+		{%- if doc.action_taken %} {{ _("Action taken on record") }}: {{ doc.action_taken | e }}{% endif %}</div>
+	{%- endif %}
+
+	<div id="footer-html" class="visible-pdf">
+		<table class="cr-foot"><tr>
+			<td>{{ doc.name }} · {{ _("Printed by {0} on {1}").format(frappe.db.get_value("User", frappe.session.user, "full_name"), frappe.utils.format_datetime(frappe.utils.now_datetime(), "dd MMM yyyy HH:mm")) | e }}</td>
+			<td class="r">{{ _("Page") }} <span class="page"></span> {{ _("of") }} <span class="topage"></span></td>
+		</tr></table>
+	</div>
+</div>

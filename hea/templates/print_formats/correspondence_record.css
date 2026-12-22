@@ -1,0 +1,70 @@
+/* Page margins of the PDF; on screen the page keeps its place in the middle */
+.print-format { margin-top: 12mm; margin-bottom: 18mm; margin-left: 13mm; margin-right: 13mm; }
+.print-format { font-size: 9.5px !important; line-height: 1.4 !important; }
+@media screen { .print-format { margin: auto; padding: 12mm 13mm; } }
+@media print { .print-format { margin: 0 !important; padding: 0 !important; } }
+.cr { color: #1b2333; font-family: "HEA Inter", "Inter", "Helvetica Neue", Arial, sans-serif; font-size: 9.5px; line-height: 1.4; }
+.cr table, .cr-foot { width: 100%; border-collapse: collapse; margin: 0 !important; }
+.cr th, .cr td { padding: 0; vertical-align: top; line-height: 1.4 !important; }
+
+/* Header, as on the payslip */
+.cr-head td { padding: 0 !important; vertical-align: middle !important; }
+.cr-logo { width: 145px; padding-right: 14px !important; }
+.cr-logo img { width: 131px; height: 46px; display: block; }
+.cr-head td.cr-org { border-left: 1px solid #d9dfea; padding-left: 14px !important; }
+.cr-org-name { font-size: 15px; font-weight: 700; color: #003580; }
+.cr-org-sub { font-size: 8.5px; color: #66708a; margin-top: 2px; }
+.cr-doc { text-align: right; }
+.cr-doc-label { font-size: 13px; font-weight: 700; color: #003580; }
+.cr-doc-ref { font-size: 11px; font-weight: 600; color: #2E86C1; margin-top: 2px; }
+.cr-rule { border-top: 2px solid #003580; margin: 10px 0 12px; }
+
+/* Subject and status */
+.cr-title td { padding: 0 !important; }
+.cr-kind { font-size: 8.5px; font-weight: 600; color: #2E86C1; }
+.cr-subject { font-size: 14px; font-weight: 700; line-height: 1.3; margin-top: 1px; }
+.cr-tags { width: 36%; text-align: right; white-space: nowrap; }
+.cr .tag { display: inline-block; font-size: 8px; font-weight: 600; padding: 3px 8px; border: 1px solid #c9d2e2; border-radius: 3px; color: #4a5468; }
+.cr .tag.stage { background: #003580; border-color: #003580; color: #fff; }
+.cr .tag.level { border-color: #b3261e; color: #b3261e; }
+
+/* Stage strip */
+.cr .cr-route { margin: 12px 0 0 !important; table-layout: fixed; }
+.cr-route td { padding: 0 3px 0 0 !important; font-size: 7.5px; color: #8a93a8; }
+.cr-route .bar { height: 4px; background: #dfe4ee; margin-bottom: 4px; }
+.cr-route .done .bar { background: #003580; }
+.cr-route .now .bar { background: #2E86C1; }
+.cr-route .done { color: #1b2333; }
+.cr-route .now { color: #2E86C1; font-weight: 700; }
+
+/* Details */
+.cr .cr-facts { margin-top: 12px !important; background: #f4f6fa; border: 1px solid #e1e6ef; table-layout: fixed; }
+.cr-facts td { padding: 6px 10px !important; border-bottom: 1px solid #e1e6ef; }
+.cr-facts tr:last-child td { border-bottom: none; }
+.cr-facts .k { display: block; font-size: 7.5px; font-weight: 500; color: #66708a; }
+.cr-facts .v { display: block; font-weight: 600; margin-top: 1px; }
+
+/* Actions */
+.cr-section { font-size: 11px; font-weight: 700; color: #003580; margin: 16px 0 6px; }
+.cr .cr-steps { border: 1px solid #d9dfea; }
+.cr-steps thead { display: table-header-group; }
+.cr-steps tr { page-break-inside: avoid; }
+.cr-steps th { background: #003580 !important; color: #fff !important; font-size: 8px; font-weight: 600; padding: 6px 10px !important; text-align: left; }
+.cr-steps td { padding: 6px 10px !important; border-bottom: 1px solid #e7ebf2; }
+.cr-steps .n { width: 5%; color: #8a93a8; }
+.cr-steps .when { width: 15%; white-space: nowrap; }
+.cr-steps .who { width: 28%; }
+.cr-steps td.who { font-weight: 600; }
+.cr-steps .sub { font-size: 8px; font-weight: 400; color: #66708a; }
+.cr-steps .act { font-weight: 700; }
+.cr-steps .det { color: #4a5468; margin-top: 1px; }
+.cr-steps .det span { color: #66708a; }
+.cr-steps .response td { background: #eef5fb; }
+.cr-steps .response .det { color: #1b2333; }
+.cr-steps .alert .act { color: #b3261e; }
+.cr-note { margin-top: 6px; font-size: 8.5px; color: #66708a; }
+
+/* Footer on every page */
+.cr-foot { border-top: 1px solid #d9dfea; font-family: "HEA Inter", "Helvetica Neue", Arial, sans-serif; }
+.cr-foot td { padding-top: 5px !important; font-size: 7.5px; color: #66708a; }
+.cr-foot .r { text-align: right; }

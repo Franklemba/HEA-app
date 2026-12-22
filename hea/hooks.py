@@ -75,7 +75,12 @@ required_apps = ["frappe", "erpnext", "hrms"]
 
 # add methods and filters to jinja environment
 jinja = {
-	"methods": ["hea.hea_disciplinary.utils.get_employee_user_email"],
+	"methods": [
+		"hea.hea_disciplinary.utils.get_employee_user_email",
+		"hea.registry.printing.correspondence_trail",
+		"hea.registry.printing.added_fields",
+		"hea.registry.printing.hea_logo",
+	],
 }
 
 # Installation
@@ -192,6 +197,8 @@ override_whitelisted_methods = {
     "drive.api.files.remove_or_restore": "hea.overrides.drive_file.remove_or_restore",
     # the login page's LDAP sign-in goes through AD first, then the system password
     "frappe.integrations.doctype.ldap_settings.ldap_settings.login": "hea.auth.login",
+    # PDFs fetch the site's stylesheet through an address the server itself can reach
+    "frappe.utils.print_format.download_pdf": "hea.overrides.print_pdf.download_pdf",
 }
 doctype_js = {dt: "public/js/registry_record.js" for dt in REGISTRY_RECORDS}
 

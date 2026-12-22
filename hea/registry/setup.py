@@ -126,6 +126,8 @@ def after_migrate():
 	setup_retention()
 	from hea.registry.pool import ensure_correspondence_pool
 	ensure_correspondence_pool()
+	from hea.registry.printing import ensure_correspondence_print
+	ensure_correspondence_print()
 
 
 def import_file_index():
