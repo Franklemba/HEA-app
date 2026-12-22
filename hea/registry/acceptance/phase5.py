@@ -19,6 +19,7 @@ def browser_doc(name):
     return frappe.get_doc(_json.loads(frappe.as_json(frappe.get_doc("Correspondence", name).as_dict())))
 QA, FILE, TEAM = "Quality Assurance - HEA", "HEA/101/1/2", "lsblg32uos"
 cleanup = []
+LEVEL = "Test confidential level"
 
 def run():
     def user(email, role):
@@ -37,6 +38,9 @@ def run():
     frappe.clear_document_cache("Registry Settings", "Registry Settings")
     team = frappe.get_doc("Drive Team", TEAM); team.append("users", {"user": reg, "access_level": 1}); team.save(ignore_permissions=True)
 
+    # Its own level: who may see HEA's Confidential level is HEA's to change.
+    frappe.get_doc({"doctype": "Confidentiality Level", "level_name": LEVEL, "rank": 9, "allowed_roles": [
+        {"role": "Documentation and Registry Officer"}, {"role": "Management and Authorised Auditors"}]}).insert()
     def as_(u): frappe.set_user(u)
     def refused(fn):
         try: fn(); return False
@@ -119,7 +123,7 @@ def run():
           f"{guard}")
 
     # 4. Need to know
-    c = new(subject="Confidential: complaint against an institution", confidentiality_level="Confidential", scan=upload("confidential.pdf"))
+    c = new(subject="Confidential: complaint against an institution", confidentiality_level=LEVEL, scan=upload("confidential.pdf"))
     as_(reg); c = frappe.get_doc("Correspondence", c.name)
     scan_private = not c.drive_file and c.scan.startswith("/private/files/")
     as_(reg); apply_workflow(frappe.get_doc("Correspondence", c.name), "Assign to Department")
@@ -139,16 +143,16 @@ def run():
     viewed = frappe.get_all("Confidential View Log", {"viewed_name": c.name, "viewed_by": head}, ["confidentiality_level", "viewed_on"])
     as_(mgmt); mgmt_open = frappe.has_permission("Correspondence", "read", c.name)
     # a confidential file hides its paper-file records too, and its new items inherit the level
-    as_(reg); fdoc = frappe.get_doc("Registry File", "HEA/101/1/7"); fdoc.confidentiality_level = "Confidential"
+    as_(reg); fdoc = frappe.get_doc("Registry File", "HEA/101/1/7"); fdoc.confidentiality_level = LEVEL
     staff_locked_out = refused(fdoc.save)  # Registry Staff may not classify a file above what they may see
-    as_(off); fdoc = frappe.get_doc("Registry File", "HEA/101/1/7"); fdoc.confidentiality_level = "Confidential"; fdoc.save()
+    as_(off); fdoc = frappe.get_doc("Registry File", "HEA/101/1/7"); fdoc.confidentiality_level = LEVEL; fdoc.save()
     as_(off); inherited = frappe.get_doc({"doctype": "Correspondence", "direction": "Incoming", "sender": "X", "department": QA,
         "subject": "Letter on a confidential file", "registry_file": "HEA/101/1/7"}).insert().confidentiality_level
     as_(gen); gen_file = frappe.has_permission("Registry File", "read", "HEA/101/1/7")
     check(4, "General Staff cannot see, list, search or report a Confidential item or open its scan; the item's head can, and the view is logged",
           scan_private and not gen_list and not gen_open and not gen_search and not gen_report and not gen_scan
-          and not other_open and head_open and viewed and viewed[0].confidentiality_level == "Confidential" and mgmt_open
-          and inherited == "Confidential" and not gen_file and staff_locked_out,
+          and not other_open and head_open and viewed and viewed[0].confidentiality_level == LEVEL and mgmt_open
+          and inherited == LEVEL and not gen_file and staff_locked_out,
           f"[scan kept out of Drive: {scan_private}; view logged at {viewed[0].viewed_on if viewed else None}]")
 
     # 5. Each role against the permission matrix

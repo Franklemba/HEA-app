@@ -133,10 +133,9 @@ def refile_scan(doc):
 	with registry_work():
 		f.flags.ignore_permissions = True
 		if f.parent_entity != folder:
+			f.title = title  # moved and renamed in one step on disk: two would not undo in order on a rollback
 			f.move(folder)
-			f = frappe.get_doc("Drive File", f.name)
-			f.flags.ignore_permissions = True
-		if f.title != title:
+		elif f.title != title:
 			title = get_unused_title(title, folder, entity=f.name)
 			if f.title != title:
 				f.rename(title)

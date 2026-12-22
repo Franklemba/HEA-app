@@ -65,6 +65,7 @@ def run():
         return f.name
 
     # 1. Due after its period, not before
+    already = set(frappe.get_all("Registry File", {"disposal_due": ["is", "set"]}, pluck="name"))
     old = closed_file("TEST CASH BOOK 2014", "Cash Books and Ledgers", 11, with_letter=True)
     young = closed_file("TEST CASH BOOK 2018", "Cash Books and Ledgers", 7)
     frappe.set_user("Administrator")
@@ -75,7 +76,7 @@ def run():
     o = frappe.db.get_value("Registry File", old, ["disposal_due", "disposal_status"], as_dict=True)
     y = frappe.db.get_value("Registry File", young, ["disposal_due", "disposal_status"], as_dict=True)
     check(1, "File closed 11 years ago under a 10-year category is due; one with 3 years left is not; files without a category never listed",
-          old in newly and old in listed and young not in listed and set(listed) <= {old} and o.disposal_status == "Due for Review" and not y.disposal_status
+          old in newly and old in listed and young not in listed and set(listed) <= {old} | already and o.disposal_status == "Due for Review" and not y.disposal_status
           and getdate(y.disposal_due) == add_years(getdate(nowdate()), 3), f"[{old} due {o.disposal_due}; {young} due {y.disposal_due}]")
 
     # 2. Pension records count from the officer leaving service
