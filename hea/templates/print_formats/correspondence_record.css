@@ -1,5 +1,6 @@
-/* Page margins of the PDF; on screen the page keeps its place in the middle */
-.print-format { margin-top: 12mm; margin-left: 13mm; margin-right: 13mm; }
+/* Page margins of the PDF. Keep both top and bottom: without a bottom one, the PDF tool drops the top one too.
+   On screen the page keeps its place in the middle. */
+.print-format { margin-top: 12mm; margin-bottom: 26mm; margin-left: 13mm; margin-right: 13mm; }
 .print-format { font-size: 9.5px !important; line-height: 1.4 !important; }
 @media screen { .print-format { margin: auto; padding: 12mm 13mm; } }
 @media print { .print-format { margin: 0 !important; padding: 0 !important; } }
