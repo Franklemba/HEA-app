@@ -9,9 +9,10 @@ from pathlib import Path
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, add_to_date
+from frappe.utils import add_days, add_to_date, add_years
 
 DOMAIN = "hea-lab.test"
+LAB_PENSIONER_EMAIL = f"lab.pensioner@{DOMAIN}"
 LAB_SUBJECT = "DEMONSTRATION – SAMPLE FILES"
 QA, LEGAL = "Quality Assurance - HEA", "Legal - HEA"
 
@@ -155,6 +156,16 @@ def status():
 	require_admin()
 	users = {u.name: u.full_name for u in frappe.get_all("User", {"name": ["in", lab_users()]}, ["name", "full_name"])}
 	files = lab_files()
+	retention_rows = frappe.get_all(
+		"Registry File",
+		{"name": ["in", files or [""]], "retention_category": ["is", "set"]},
+		["name", "file_title", "status", "retention_category", "final_action", "retention_starts",
+			"disposal_due", "disposal_status", "disposal_record", "drive_folder"],
+		order_by="file_sequence asc",
+	)
+	for row in retention_rows:
+		row["letter_count"] = frappe.db.count("Correspondence", {"registry_file": row.name})
+		row["drive_scan_count"] = frappe.db.count("Correspondence", {"registry_file": row.name, "drive_file": ["is", "set"]})
 	return {
 		"ready": bool(users and files),
 		"users": [{"user": email(login), "name": users.get(email(login)), "role": role}
@@ -163,6 +174,7 @@ def status():
 		"files": [{"name": f, "title": frappe.db.get_value("Registry File", f, "file_title")} for f in files],
 		"correspondence": len(lab_correspondence()),
 		"movements": frappe.db.count("File Movement", {"registry_file": ["in", files or [""]]}),
+		"retention": retention_rows,
 	}
 
 
@@ -194,11 +206,17 @@ def fast_forward(days=1):
 
 
 def run_daily_jobs():
-	"""The registry's morning jobs, as the scheduler runs them: escalation, overdue files, and date reminders."""
+	"""The registry's morning jobs, as the scheduler runs them: escalation, overdue files, retention review, and date reminders."""
 	from hea.registry.escalation import escalate_overdue
 	from hea.registry.movement import flag_overdue_files
+	from hea.registry.retention import review_due_files
 
-	result = {"escalated": escalate_overdue(), "overdue_files": flag_overdue_files(), "reminders": []}
+	result = {
+		"escalated": escalate_overdue(),
+		"overdue_files": flag_overdue_files(),
+		"due_for_disposal": review_due_files(),
+		"reminders": [],
+	}
 	lab_items, files = set(lab_correspondence()), set(lab_files())
 	for name in frappe.get_all("Notification", {"event": ["in", ["Days Before", "Days After"]], "enabled": 1,
 			"document_type": ["in", ["Correspondence", "Registry File"]]}, pluck="name"):
@@ -209,6 +227,44 @@ def run_daily_jobs():
 				result["reminders"].append(f"{name}: {doc.name}")
 	frappe.db.commit()
 	return result
+
+
+@frappe.whitelist()
+def fast_forward_retention(years=1):
+	"""Move retention lab dates (closed_on, opened_on, and lab pensioner relieving_date) back by N years,
+	recompute due dates, and run the daily disposal review job."""
+	require_admin()
+	from hea.registry.retention import FINAL, refresh, review_due_files
+
+	years = int(years)
+	if not 0 <= years <= 70:
+		frappe.throw(_("Choose between 0 and 70 years."))
+
+	files = lab_files()
+	if years:
+		for emp in frappe.get_all("Employee", {"personal_email": LAB_PENSIONER_EMAIL, "relieving_date": ["is", "set"]},
+				["name", "relieving_date"]):
+			frappe.db.set_value("Employee", emp.name, "relieving_date", add_years(emp.relieving_date, -years),
+				update_modified=False)
+		for f in files:
+			row = frappe.db.get_value("Registry File", f, ["closed_on", "opened_on", "disposal_status"], as_dict=True)
+			if not row or row.disposal_status in FINAL:
+				continue
+			updates = {}
+			if row.closed_on:
+				updates["closed_on"] = add_years(row.closed_on, -years)
+			if row.opened_on:
+				updates["opened_on"] = add_years(row.opened_on, -years)
+			if updates:
+				frappe.db.set_value("Registry File", f, updates, update_modified=False)
+			refresh(f)
+	else:
+		for f in files:
+			refresh(f)
+
+	newly_due = review_due_files()
+	frappe.db.commit()
+	return {"years": years, "newly_due": newly_due}
 
 
 # ---- reset -------------------------------------------------------------------------------------
@@ -254,6 +310,8 @@ def reset_lab(remove_users=0):
 				frappe.delete_doc("Registry Deletion Log", name, force=True, ignore_permissions=True)
 		for f in files:
 			frappe.delete_doc("Registry File", f, force=True, ignore_permissions=True)
+		for emp in frappe.get_all("Employee", {"personal_email": LAB_PENSIONER_EMAIL}, pluck="name"):
+			frappe.delete_doc("Employee", emp, force=True, ignore_permissions=True)
 		for name in frappe.get_all("Retention Schedule", {"category": ["like", "%(sample)"]}, pluck="name"):
 			frappe.db.set_value("Registry File", {"retention_category": name}, "retention_category", None, update_modified=False)
 			frappe.delete_doc("Retention Schedule", name, force=True, ignore_permissions=True)
@@ -304,7 +362,7 @@ def _remove(path):
 def rewind_series():
 	"""Give back the numbers the lab used, so the first real item is still number 1."""
 	for like, doctype in (("HEA/%", "Correspondence"), ("FM-%", "File Movement"), ("FR-%", "File Request"),
-			("DEL-%", "Registry Deletion Log")):
+			("DEL-%", "Registry Deletion Log"), ("DSP-%", "Disposal Record")):
 		for prefix, _current in frappe.db.sql("select name, current from tabSeries where name like %s", like):
 			used = [int(m.group(1)) for n in frappe.get_all(doctype, {"name": ["like", prefix + "%"]}, pluck="name")
 				if (m := re.match(re.escape(prefix) + r"(\d+)$", n))]

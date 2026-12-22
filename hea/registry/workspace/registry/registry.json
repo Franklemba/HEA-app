@@ -13,9 +13,14 @@
    "label": "Correspondence by Stage"
   }
  ],
- "content": "[{\"id\": \"reg-h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Registry</b></span>\", \"col\": 12}}, {\"id\": \"reg-n0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Pending Correspondence\", \"col\": 3}}, {\"id\": \"reg-n1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Overdue Correspondence\", \"col\": 3}}, {\"id\": \"reg-s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Correspondence\", \"col\": 3}}, {\"id\": \"reg-s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Registry File\", \"col\": 3}}, {\"id\": \"reg-s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"File Subject\", \"col\": 3}}, {\"id\": \"reg-s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"File Index\", \"col\": 3}}, {\"id\": \"reg-s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Correspondence\", \"col\": 3}}, {\"id\": \"reg-s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"File Request\", \"col\": 3}}, {\"id\": \"reg-s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Files Out\", \"col\": 3}}, {\"id\": \"reg-s-disposal\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Files Due for Disposal\", \"col\": 3}}, {\"id\": \"reg-sp\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"reg-ch0\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Pending Correspondence by Department\", \"col\": 6}}, {\"id\": \"reg-ch1\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Pending Correspondence by Officer\", \"col\": 6}}, {\"id\": \"reg-ch2\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Correspondence by Stage\", \"col\": 12}}, {\"id\": \"reg-sp2\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"reg-c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Files\", \"col\": 4}}, {\"id\": \"reg-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Correspondence\", \"col\": 4}}, {\"id\": \"reg-c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Paper Files\", \"col\": 4}}, {\"id\": \"reg-c3\", \"type\": \"card\", \"data\": {\"card_name\": \"Reports\", \"col\": 4}}, {\"id\": \"reg-c4\", \"type\": \"card\", \"data\": {\"card_name\": \"Retention and Disposal\", \"col\": 4}}, {\"id\": \"reg-c5\", \"type\": \"card\", \"data\": {\"card_name\": \"Records Control\", \"col\": 4}}, {\"id\": \"reg-c6\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup\", \"col\": 4}}]",
- "creation": "2026-11-23 13:00:00.000000",
- "custom_blocks": [],
+ "content": "[{\"id\": \"reg-h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Registry</b></span>\", \"col\": 12}}, {\"id\": \"reg-pool\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"Correspondence Pool\", \"col\": 12}}, {\"id\": \"reg-n0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Pending Correspondence\", \"col\": 3}}, {\"id\": \"reg-n1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Overdue Correspondence\", \"col\": 3}}, {\"id\": \"reg-s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Correspondence\", \"col\": 3}}, {\"id\": \"reg-s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Registry File\", \"col\": 3}}, {\"id\": \"reg-s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"File Subject\", \"col\": 3}}, {\"id\": \"reg-s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"File Index\", \"col\": 3}}, {\"id\": \"reg-s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Correspondence\", \"col\": 3}}, {\"id\": \"reg-s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"File Request\", \"col\": 3}}, {\"id\": \"reg-s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Files Out\", \"col\": 3}}, {\"id\": \"reg-s-disposal\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Files Due for Disposal\", \"col\": 3}}, {\"id\": \"reg-sp\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"reg-ch0\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Pending Correspondence by Department\", \"col\": 6}}, {\"id\": \"reg-ch1\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Pending Correspondence by Officer\", \"col\": 6}}, {\"id\": \"reg-ch2\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Correspondence by Stage\", \"col\": 12}}, {\"id\": \"reg-sp2\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"reg-c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Files\", \"col\": 4}}, {\"id\": \"reg-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Correspondence\", \"col\": 4}}, {\"id\": \"reg-c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Paper Files\", \"col\": 4}}, {\"id\": \"reg-c3\", \"type\": \"card\", \"data\": {\"card_name\": \"Reports\", \"col\": 4}}, {\"id\": \"reg-c4\", \"type\": \"card\", \"data\": {\"card_name\": \"Retention and Disposal\", \"col\": 4}}, {\"id\": \"reg-c5\", \"type\": \"card\", \"data\": {\"card_name\": \"Records Control\", \"col\": 4}}, {\"id\": \"reg-c6\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup\", \"col\": 4}}]",
+ "creation": "2026-11-23 13:00:00",
+ "custom_blocks": [
+  {
+   "custom_block_name": "Correspondence Pool",
+   "label": "Correspondence Pool"
+  }
+ ],
  "docstatus": 0,
  "doctype": "Workspace",
  "for_user": "",
@@ -379,7 +384,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-10 12:00:00.000000",
+ "modified": "2026-12-18 09:50:35.704401",
  "modified_by": "Administrator",
  "module": "Registry",
  "name": "Registry",
@@ -426,6 +431,7 @@
    "doc_view": "",
    "label": "File Index",
    "link_to": "File Index",
+   "report_ref_doctype": "Registry File",
    "type": "Report"
   },
   {
@@ -433,6 +439,7 @@
    "doc_view": "",
    "label": "Pending Correspondence",
    "link_to": "Pending Correspondence",
+   "report_ref_doctype": "Correspondence",
    "type": "Report"
   },
   {
@@ -447,6 +454,7 @@
    "doc_view": "",
    "label": "Files Out",
    "link_to": "Files Out",
+   "report_ref_doctype": "File Movement",
    "type": "Report"
   },
   {
@@ -454,6 +462,7 @@
    "doc_view": "",
    "label": "Files Due for Disposal",
    "link_to": "Files Due for Disposal",
+   "report_ref_doctype": "Registry File",
    "type": "Report"
   }
  ],

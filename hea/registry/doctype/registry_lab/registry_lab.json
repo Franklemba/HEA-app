@@ -12,7 +12,11 @@
   "cast",
   "clock_section",
   "days",
-  "last_run"
+  "last_run",
+  "retention_section",
+  "retention_years",
+  "last_retention_run",
+  "retention_status"
  ],
  "fields": [
   {
@@ -60,6 +64,30 @@
    "fieldtype": "Small Text",
    "label": "Last Morning Run",
    "read_only": 1
+  },
+  {
+   "fieldname": "retention_section",
+   "fieldtype": "Section Break",
+   "label": "Retention Test Lab"
+  },
+  {
+   "default": "1",
+   "description": "Moves retention lab files' closing dates (and the sample pensioner's relieving date) back by this many years, recomputes disposal due dates, and runs the daily disposal review.",
+   "fieldname": "retention_years",
+   "fieldtype": "Int",
+   "label": "Years to Fast-Forward Retention",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "last_retention_run",
+   "fieldtype": "Small Text",
+   "label": "Last Retention Run",
+   "read_only": 1
+  },
+  {
+   "fieldname": "retention_status",
+   "fieldtype": "HTML",
+   "label": "Retention Status"
   }
  ],
  "issingle": 1,

@@ -7,7 +7,7 @@ and history has something real in it. Senders are fictional; every scan is marke
 
 import frappe
 from frappe.model.workflow import apply_workflow
-from frappe.utils import add_days, add_to_date, format_date, getdate, now_datetime, nowdate
+from frappe.utils import add_days, add_to_date, add_years, format_date, getdate, now_datetime, nowdate
 
 from hea.registry import lab
 
@@ -215,34 +215,180 @@ SAMPLE_CATEGORIES = (
 	("Annual Reports (sample)", 10, "Transfer to National Archives"),
 	("Board and Committee Minutes (sample)", 0, "Keep Permanently"),
 )
-RETENTION_FILES = (  # title, category, closed how many years ago
-	("PAYMENT VOUCHERS 2017", "Payment and Journal Vouchers", 8),
-	("CASH BOOKS AND LEDGERS 2014", "Cash Books and Ledgers", 11),
-	("ANNUAL REPORTS 2013", "Annual Reports (sample)", 11),
-	("RECEIPTS 2021", "Receipts", 4),
-	("BOARD MINUTES 2010 TO 2015", "Board and Committee Minutes (sample)", 10),
+RETENTION_FILES = (  # title, category, closed how many years ago, sample scan filename (or None)
+	("PAYMENT VOUCHERS 2017", "Payment and Journal Vouchers", 8, "payment-vouchers-2017.pdf"),
+	("CASH BOOKS AND LEDGERS 2014", "Cash Books and Ledgers", 11, "cash-books-2014.pdf"),
+	("ANNUAL REPORTS 2013", "Annual Reports (sample)", 11, "annual-report-2013.pdf"),
+	("RECEIPTS 2017", "Receipts", 9, "receipts-2017.pdf"),
+	("RECEIPTS 2023", "Receipts", 3, None),
+	("PENSION RECORD – LAB PENSIONER", "Pension Records (Staff)", 15, "pension-record-sample.pdf"),
+	("BOARD MINUTES 2010 TO 2015", "Board and Committee Minutes (sample)", 10, "board-minutes-2010-2015.pdf"),
 )
 
 
+def _clear_retention_demo():
+	"""Remove only retention demo files, their disposals/correspondence/Drive folders, and the sample pensioner."""
+	from pathlib import Path
+
+	subjects = lab.lab_subjects()
+	if not subjects:
+		return
+	titles = [r[0] for r in RETENTION_FILES]
+	files = frappe.get_all(
+		"Registry File",
+		{"file_subject": ["in", subjects], "file_title": ["in", titles]},
+		pluck="name",
+	)
+	frappe.flags.registry_lab_reset = True
+	try:
+		if files:
+			items = frappe.get_all("Correspondence", {"registry_file": ["in", files]}, pluck="name")
+			disposals = frappe.get_all("Disposal Record File",
+				{"registry_file": ["in", files], "parenttype": "Disposal Record"}, pluck="parent", distinct=True)
+			for name in disposals:
+				frappe.db.set_value("Disposal Record", name, "docstatus", 2, update_modified=False)
+				frappe.delete_doc("Disposal Record", name, force=True, ignore_permissions=True)
+			folder_titles = [f.replace("/", "-") for f in files]
+			folders = frappe.get_all("Drive File", {"is_group": 1, "title": ["in", folder_titles]}, ["name", "path"])
+			inside = [d for fl in folders if fl.path for d in frappe.get_all("Drive File",
+				{"path": ["like", fl.path.rstrip("/") + "/%"]}, ["name", "path"])]
+			linked = frappe.get_all("Drive File", {"name": ["in", [n for n in (frappe.db.get_value("Correspondence", i, "drive_file")
+				for i in items) if n] or [""]]}, ["name", "path"])
+			for name in items:
+				frappe.db.set_value("Correspondence", name, "docstatus", 2, update_modified=False)
+				frappe.delete_doc("Correspondence", name, force=True, ignore_permissions=True)
+			for log_dt, field in (("Confidential View Log", "viewed_name"), ("Registry Deletion Log", "deleted_name")):
+				for name in frappe.get_all(log_dt, {field: ["in", (items + files) or [""]]}, pluck="name"):
+					frappe.delete_doc(log_dt, name, force=True, ignore_permissions=True)
+			for f in files:
+				for name in frappe.get_all("Registry Deletion Log", {"data": ["like", f'%"registry_file": "{f}"%']}, pluck="name"):
+					frappe.delete_doc("Registry Deletion Log", name, force=True, ignore_permissions=True)
+				frappe.delete_doc("Registry File", f, force=True, ignore_permissions=True)
+			site_files = Path(frappe.get_site_path("private/files")).resolve()
+			for d in inside + linked + folders:
+				if frappe.db.exists("Drive File", d.name):
+					frappe.delete_doc("Drive File", d.name, force=True, ignore_permissions=True)
+				p = (site_files / d.path).resolve() if d.path else None
+				if p and p != site_files and p.is_relative_to(site_files):
+					frappe.db.after_commit.add(lambda p=p: lab._remove(p))
+			# Also remove any orphaned folder on disk for those file numbers (e.g. from a rolled-back run).
+			settings = frappe.get_cached_doc("Registry Settings")
+			if settings.drive_team and "drive" in frappe.get_installed_apps():
+				from drive.utils import get_home_folder
+				home = get_home_folder(settings.drive_team)
+				root_title = (settings.drive_root_folder or "Registry Files").replace("/", "-").strip()
+				if home and home.get("path"):
+					for ft in folder_titles:
+						orphan = (site_files / home["path"] / root_title / ft).resolve()
+						if orphan.exists() and orphan.is_relative_to(site_files):
+							frappe.db.after_commit.add(lambda p=orphan: lab._remove(p))
+			frappe.db.delete("Notification Log", {"document_name": ["in", (items + files) or [""]]})
+		for emp in frappe.get_all("Employee", {"personal_email": lab.LAB_PENSIONER_EMAIL}, pluck="name"):
+			frappe.delete_doc("Employee", emp, force=True, ignore_permissions=True)
+		frappe.db.commit()
+	finally:
+		frappe.flags.registry_lab_reset = False
+
+
+def _ensure_lab_pensioner(today):
+	existing = frappe.db.get_value("Employee", {"personal_email": lab.LAB_PENSIONER_EMAIL}, "name")
+	if existing:
+		return existing
+	company = frappe.defaults.get_global_default("company") or frappe.get_all("Company", pluck="name", limit=1)[0]
+	gender = "Prefer not to say" if frappe.db.exists("Gender", "Prefer not to say") else frappe.get_all("Gender", pluck="name", limit=1)[0]
+	emp = frappe.get_doc({
+		"doctype": "Employee",
+		"first_name": "Lab",
+		"last_name": "Pensioner",
+		"gender": gender,
+		"date_of_birth": "1964-05-15",
+		"date_of_joining": "1998-01-10",
+		"status": "Left",
+		"relieving_date": add_years(today, -2),
+		"company": company,
+		"personal_email": lab.LAB_PENSIONER_EMAIL,
+	}).insert(ignore_permissions=True)
+	return emp.name
+
+
+@frappe.whitelist()
+def load_retention_demo():
+	"""Set up only the Retention Test Lab (idempotent): sample categories, closed files with Drive scans,
+	a retired officer pension file, and run the daily disposal review."""
+	lab.require_admin()
+	me = frappe.session.user
+	lab.setup_lab()
+	CAST.clear()
+	CAST.update(lab.cast())
+	try:
+		_clear_retention_demo()
+		add_retention_demo()
+		as_("Administrator")
+		from hea.registry.retention import review_due_files
+		newly_due = review_due_files()
+	finally:
+		frappe.set_user(me)
+	frappe.db.commit()
+	return {"newly_due": newly_due, "status": lab.status()}
+
+
 def add_retention_demo():
-	"""Closed demonstration files whose retention has run out (to destroy, to transfer), one not yet due and one kept
-	permanently, opened and closed by the registry clerk."""
+	"""Closed demonstration files covering every retention rule: due to destroy (with Drive scans),
+	due to transfer to National Archives, 1 year away from expiry (for live fast-forward), not yet due,
+	pension record triggered by Officer Leaving Service, and Keep Permanently."""
 	from frappe.utils import add_years
 	from hea.registry.retention import refresh
 
+	today = getdate(nowdate())
 	as_("Administrator")
 	for category, years, action in SAMPLE_CATEGORIES:
 		if not frappe.db.exists("Retention Schedule", category):
 			frappe.get_doc({"doctype": "Retention Schedule", "category": category, "retention_years": years,
 				"final_action": action, "description": "Sample category for the demonstration."}).insert(ignore_permissions=True)
+	pensioner = _ensure_lab_pensioner(today)
 	subject = lab.lab_subject()
-	for title, category, years_ago in RETENTION_FILES:
+	for title, category, years_ago, scan_name in RETENTION_FILES:
 		if not frappe.db.exists("Retention Schedule", category):
 			continue
+		closed = add_years(today, -years_ago)
 		as_("lab.registry")
-		f = frappe.get_doc({"doctype": "Registry File", "file_subject": subject, "file_title": title, "department": QA,
-			"retention_category": category, "physical_location": "Archive room, shelf R"}).insert()
-		frappe.get_doc("Registry File", f.name).close_file("Year ended")
-		closed = add_years(getdate(nowdate()), -years_ago)
+		f = frappe.get_doc({
+			"doctype": "Registry File",
+			"file_subject": subject,
+			"file_title": title,
+			"department": QA,
+			"retention_category": category,
+			"officer": pensioner if category == "Pension Records (Staff)" else None,
+			"physical_location": "Archive room, shelf R",
+		}).insert(ignore_permissions=True)
+		if scan_name:
+			letter = register(
+				"lab.registry",
+				direction="Outgoing",
+				recipient="Archive / Finance Record",
+				sender_department=QA,
+				register_date=add_days(closed, -10),
+				subject=f"{title} – Supporting record",
+				registry_file=f.name,
+				scan=scan(
+					"lab.registry",
+					scan_name,
+					sender="Higher Education Authority",
+					address="Lusaka",
+					ref=f.name,
+					date=add_days(closed, -10),
+					subject=f"{title} – Supporting record",
+					body=[
+						f"Sample archival folio filed inside {title} ({category}).",
+						"Used in the Registry Retention Test Lab to verify Drive scan preservation on archival transfer "
+						"and Drive scan removal on approved destruction.",
+					],
+				),
+			)
+			act("lab.registry", letter.name, "File")
+			act("lab.registry", letter.name, "Close")
+		fdoc = frappe.get_doc("Registry File", f.name)
+		fdoc.flags.ignore_permissions = True
+		fdoc.close_file("Year ended")
 		frappe.db.set_value("Registry File", f.name, {"closed_on": closed, "opened_on": add_years(closed, -1)}, update_modified=False)
 		refresh(f.name)

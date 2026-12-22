@@ -92,6 +92,8 @@ def before_migrate():
 	ensure_roles()
 	from hea.registry.routing_setup import ensure_charts
 	ensure_charts()  # before the workspace that shows them is synced
+	from hea.registry.pool import ensure_correspondence_pool
+	ensure_correspondence_pool()
 
 
 def ensure_department_read():
@@ -122,6 +124,8 @@ def after_migrate():
 	setup_movement()
 	from hea.registry.retention_setup import setup_retention
 	setup_retention()
+	from hea.registry.pool import ensure_correspondence_pool
+	ensure_correspondence_pool()
 
 
 def import_file_index():
